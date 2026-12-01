@@ -1,5 +1,19 @@
+import { cache } from "react";
+import { notFound } from "next/navigation";
 import AppraisalHome from "@/app/components/Appraisal/AppraisalHome";
 import { publicApi } from "../../utils/axios";
+
+// Shared by generateMetadata and the page so the backend is hit once per request.
+// null = backend says it doesn't exist; undefined = backend unreachable (still render).
+const getAppraisal = cache(async (uuid) => {
+  try {
+    return (await publicApi.get(`appraisal/${uuid}`)).data;
+  } catch (error) {
+    if (error.response?.status === 404) return null;
+    console.error("Failed to fetch appraisal:", error.message);
+    return undefined;
+  }
+});
 
 // generateMetadata function updates the metadata dynamically for SEO purposes.
 export async function generateMetadata({ params }) {
@@ -46,12 +60,8 @@ function formatPrice(price) {
     //   }
   };
 
-  try {
-    // Fetch appraisal data from the backend using the uuid.
-    const response = await publicApi.get(`appraisal/${uuid}`);
-
-    if (response.status === 200) {
-      const appraisal = response.data;
+  const appraisal = await getAppraisal(uuid);
+  if (appraisal) {
       // Update metadata with fetched data.
       const title = `${appraisal.pricePercentage}% ${getMarketName(appraisal.market) || "Unknown Market"} ${appraisal.transactionType}: ${appraisal.transactionType === "SPLIT"
             ? formatPrice(appraisal.appraisalResult?.estimateTotalSplit)
@@ -78,14 +88,14 @@ function formatPrice(price) {
         card: "summary_large_image",
         }
     };
-    }
-  } catch (error) {
-    console.error("Failed to fetch appraisal:", error);
   }
 
   return metadata;
 }
 
-export default function AppraisalPage({ params }) {
+export default async function AppraisalPage({ params }) {
+  const { uuid } = await params;
+  // Real 404 status instead of a 200 "empty" page (Search Console soft 404)
+  if ((await getAppraisal(uuid)) === null) notFound();
   return <AppraisalHome />;
 }
