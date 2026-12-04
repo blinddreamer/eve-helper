@@ -41,7 +41,7 @@ Run the tests with `mvn test`. They need the same database settings.
 | `DB_USER`, `DB_PASS` | yes | Database credentials |
 | `CORS_ALLOWED_ORIGINS` | no | Comma-separated; default `https://eve-helper.com,http://localhost:3000` |
 | `NTFY_ADDRESS`, `NTFY_TOKEN` | no | ntfy server and token for SDE-update notifications |
-| `SKIP_REACTIONS` | no | Default `false`, which treats reaction materials as bought, not built. `true` makes them buildable |
+| `ENABLE_REACTIONS` | no | `true` makes reaction materials buildable in the calculator; default `false` treats them as bought (old name: `SKIP_REACTIONS`) |
 | `ENABLE_DEBUG` | no | `true` turns on Spring debug logging |
 
 The SDE updater writes its downloads and generated migrations to `temp_sde_downloads/`, `data/` and
