@@ -150,6 +150,23 @@ a,
   overflow: clip;
 }
 
+/* One side inset from the frame edge for the navbar, every page section and the footer. Bootstrap's
+   stepped container widths left the navbar floating mid-frame and put content 12px from the edge. */
+#page-frame {
+  --eh-gutter: 32px;
+}
+
+@media (max-width: 767.98px) {
+  #page-frame {
+    --eh-gutter: 20px;
+  }
+}
+
+.container {
+  max-width: none;
+  padding-inline: var(--eh-gutter);
+}
+
 #video {
   z-index: -2;
   top: 0;
@@ -197,7 +214,6 @@ html[data-bs-theme="light"] #dots {
 
 .site-nav > .container {
   min-height: 60px;
-  padding-inline: 32px; /* brand and theme button inset from the panel edges */
 }
 
 a.site-nav-brand,
@@ -274,7 +290,6 @@ a.site-nav-brand:visited {
 @media (max-width: 767.98px) {
   .site-nav > .container {
     min-height: 56px;
-    padding-inline: 20px;
   }
 
   .site-nav-links a,
@@ -536,7 +551,7 @@ p.empty-state-title {
 /* ── Home ──────────────────────────────────────────────────────────── */
 
 .home {
-  padding: 20px 20px 8px;
+  padding: 20px var(--eh-gutter) 8px;
 }
 
 /* The hero is a dark viewport in both themes: a window onto space with the Rorqual in it */
@@ -713,7 +728,7 @@ p.empty-state-title {
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 48px;
   align-items: start;
-  padding: 40px 8px 0;
+  padding-top: 40px;
 }
 
 .home-tools {
@@ -838,7 +853,8 @@ a.home-tool:visited {
 
 @media (max-width: 767.98px) {
   .home {
-    padding: 10px 10px 0;
+    padding-top: 12px;
+    padding-bottom: 0;
   }
 
   /* the ship sits above the headline instead of behind it */
@@ -980,7 +996,7 @@ a.home-tool:visited {
 
 .tool-copy {
   max-width: 1040px;
-  padding: 40px 15px 0;
+  padding-top: 40px;
 }
 
 .tool-copy-panel {
@@ -1132,15 +1148,10 @@ a.popular-item img {
 
 .site-footer {
   margin-top: 56px;
-  padding: 24px 32px 28px; /* same side inset as the navbar */
+  padding-block: 24px 28px;
   border-top: 1px solid var(--eh-line-soft);
 }
 
-@media (max-width: 767.98px) {
-  .site-footer {
-    padding-inline: 20px;
-  }
-}
 
 .site-footer-row {
   display: flex;
@@ -1594,7 +1605,7 @@ a.popular-item img {
 #market-browser {
   display: flex;
   align-items: flex-start;
-  margin: 20px 20px 0;
+  margin: 20px var(--eh-gutter) 0;
   font-size: 0.8125rem;
   background: var(--eh-surface);
   border: 1px solid var(--eh-line-soft);
@@ -1903,7 +1914,7 @@ h1.market-item-name {
   #market-browser {
     flex-direction: column;
     align-items: stretch;
-    margin: 12px 12px 0;
+    margin-top: 12px;
   }
 
   #market-left-panel {
