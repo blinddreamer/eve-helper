@@ -81,15 +81,15 @@ public class IndustryBonusCalculator {
                 .materialReduction(0)
                 .build());
 
-        // Index 1: Raitaru (Medium Engineering Complex)
+        // Index 1: Raitaru (Medium Engineering Complex): 3% job cost
         bonuses.put(1, BuildingBonus.builder()
-                .costReduction(4)
+                .costReduction(3)
                 .materialReduction(1)
                 .build());
 
-        // Index 2: Azbel (Large Engineering Complex)
+        // Index 2: Azbel (Large Engineering Complex): 4% job cost
         bonuses.put(2, BuildingBonus.builder()
-                .costReduction(3)
+                .costReduction(4)
                 .materialReduction(1)
                 .build());
 
