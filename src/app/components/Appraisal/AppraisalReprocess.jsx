@@ -1,18 +1,10 @@
 "use client";
 import { useState } from "react";
 import { Table, Button, Spinner, Form } from "react-bootstrap";
-import { formatIsk, formatNumber } from "../../utils/format";
+import { formatCompact as formatPrice, formatIsk, formatNumber } from "../../utils/format";
 
 function AppraisalReprocess({ reprocessData, reprocessLoading, loadReprocess, uuid }) {
   const [efficiency, setEfficiency] = useState(87.5);
-
-  function formatPrice(price) {
-    if (!price) return "0";
-    if (price >= 1e9) return (price / 1e9).toFixed(1) + "B";
-    if (price >= 1e6) return (price / 1e6).toFixed(1) + "M";
-    if (price >= 1e3) return (price / 1e3).toFixed(1) + "K";
-    return price.toFixed(0);
-  }
 
   if (!uuid) {
     return <div className="appr-tab-empty">Submit an appraisal first to see reprocess values.</div>;

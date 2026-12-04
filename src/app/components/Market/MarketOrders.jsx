@@ -1,6 +1,9 @@
 import React from "react";
 import { Table } from "react-bootstrap";
-import MarketHistory from "./MarketHistory";
+import dynamic from "next/dynamic";
+
+// recharts is the heaviest bundle on the page and only shows once a hub is opened
+const MarketHistory = dynamic(() => import("./MarketHistory"), { ssr: false });
 import { formatCompact, formatIsk as formatISK, formatNumber } from "../../utils/format";
 
 const formatVol = (value) => (value ? formatCompact(value) : "—");
@@ -19,8 +22,8 @@ function OrderTable({ title, orders, isBuy }) {
         <thead>
           <tr>
             <th className="num">Price (ISK)</th>
-            <th className="num">Qty Remain</th>
-            <th className="num">Min Vol</th>
+            <th className="num">Remaining</th>
+            <th className="num">Min vol</th>
             <th>Issued</th>
           </tr>
         </thead>
@@ -60,11 +63,11 @@ function MarketOrders({ regions, regionData, expandedRegion, onRegionExpand, his
       <Table hover size="sm" responsive className="market-region-summary">
         <thead>
           <tr>
-            <th>Region</th>
-            <th className="num" style={{ color: "var(--market-sell)" }}>Best Sell</th>
-            <th className="num">Sell Vol</th>
-            <th className="num" style={{ color: "var(--market-buy)" }}>Best Buy</th>
-            <th className="num">Buy Vol</th>
+            <th>Hub</th>
+            <th className="num" style={{ color: "var(--market-sell)" }}>Best sell</th>
+            <th className="num">Sell vol</th>
+            <th className="num" style={{ color: "var(--market-buy)" }}>Best buy</th>
+            <th className="num">Buy vol</th>
             <th className="num">Spread</th>
           </tr>
         </thead>
@@ -87,11 +90,18 @@ function MarketOrders({ regions, regionData, expandedRegion, onRegionExpand, his
                 onClick={() => onRegionExpand(region.id)}
               >
                 <td>
-                  <span className="market-region-arrow">{isExpanded ? "−" : "+"}</span>
+                  {/* the row is clickable for the mouse; this button is the keyboard/screen reader way in */}
+                  <button
+                    type="button"
+                    className="market-region-toggle"
+                    aria-expanded={isExpanded}
+                    aria-label={`${isExpanded ? "Hide" : "Show"} ${region.name} order book and history`}
+                    onClick={(e) => { e.stopPropagation(); onRegionExpand(region.id); }}
+                  >
+                    {isExpanded ? "−" : "+"}
+                  </button>
                   <strong>{region.name}</strong>
-                  <span className="text-muted" style={{ fontSize: "0.7rem", marginLeft: 4 }}>
-                    {region.full}
-                  </span>
+                  <span className="market-region-full">{region.full}</span>
                 </td>
                 <td className="num" style={{ color: "var(--market-sell)" }}>
                   {d.loading
@@ -116,22 +126,22 @@ function MarketOrders({ regions, regionData, expandedRegion, onRegionExpand, his
       {expandedRegion && regionData[expandedRegion] && !regionData[expandedRegion].loading && (
         <div className="market-region-detail">
           <div className="market-region-detail-title">
-            {regions.find((r) => r.id === expandedRegion)?.name} — Order Book
+            {regions.find((r) => r.id === expandedRegion)?.name} order book
           </div>
 
           {/* Price history */}
           {historyLoading && (
             <div style={{ padding: "12px 0", color: "var(--market-text-dim)", fontSize: "0.8rem" }}>
               <span className="spinner-border spinner-border-sm me-2" style={{ width: 12, height: 12 }} />
-              Loading price history...
+              Loading price history…
             </div>
           )}
           {!historyLoading && <MarketHistory history={history} />}
 
           {/* Buy / Sell tables */}
           <div className="market-order-tables mt-3">
-            <OrderTable title="Sell Orders" orders={regionData[expandedRegion].sell} isBuy={false} />
-            <OrderTable title="Buy Orders"  orders={regionData[expandedRegion].buy}  isBuy={true}  />
+            <OrderTable title="Sell orders" orders={regionData[expandedRegion].sell} isBuy={false} />
+            <OrderTable title="Buy orders"  orders={regionData[expandedRegion].buy}  isBuy={true}  />
           </div>
         </div>
       )}

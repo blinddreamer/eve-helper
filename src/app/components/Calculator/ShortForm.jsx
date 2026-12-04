@@ -4,20 +4,22 @@ import { Typeahead } from "react-bootstrap-typeahead";
 import { useState, useRef } from "react";
 
 function ShortForm(props) {
-  const [systemPart, setSystemPart] = useState(null);
-  const [systemReaction, setSystemReaction] = useState(null);
+  const [fields, setFields] = useState({ blueprintMe: "", building: "", buildingRig: "", facilityTax: "", system: null });
   const typeaheadRef = useRef(null);
-  const componentId = props.reaction ? "reactiion" : "part";
+  const componentId = props.reaction ? "reaction" : "part";
 
-  function handleOnchange() {
-    let building    = document.getElementById("build_" + componentId).value;
-    let buildingRig = document.getElementById("rig_" + componentId).value;
-    let blueprintMe = document.getElementById("me_" + "part")?.value;
-    let facilityTax = document.getElementById("ft_" + componentId).value;
-    !props.reaction
-      ? props.setFormDataPart({ blueprintMe, buildingRig, building, system: systemPart, facilityTax })
-      : props.setFormDataReaction({ buildingRig, building, system: systemReaction, facilityTax });
+  // pass the new values straight up: reading state here would send the previous value
+  function update(name, value) {
+    const next = { ...fields, [name]: value };
+    setFields(next);
+    if (props.reaction) {
+      const { blueprintMe, ...reaction } = next; // reactions have no ME
+      props.setFormDataReaction(reaction);
+    } else {
+      props.setFormDataPart(next);
+    }
   }
+  const field = (name) => ({ value: fields[name], onChange: (e) => update(name, e.target.value) });
 
   const title = props.reaction ? "Reaction Structure" : "Component Structure";
   const hint  = props.reaction
@@ -37,7 +39,7 @@ function ShortForm(props) {
               type="number"
               min={0}
               placeholder="0"
-              onChange={handleOnchange}
+              {...field("blueprintMe")}
             />
           </Form.Group>
         )}
@@ -45,11 +47,11 @@ function ShortForm(props) {
         <div className="calc-form-row">
           <Form.Group className="calc-form-group" controlId={`build_${componentId}`}>
             <Form.Label>Structure</Form.Label>
-            <Form.Select onChange={handleOnchange}>
-              <option hidden>— select —</option>
+            <Form.Select {...field("building")}>
+              <option value="" hidden>— select —</option>
               <option value="0">None</option>
-              {!props.reaction && <option value="1">Azbel</option>}
-              {!props.reaction && <option value="2">Raitaru</option>}
+              {!props.reaction && <option value="1">Raitaru</option>}
+              {!props.reaction && <option value="2">Azbel</option>}
               {!props.reaction && <option value="3">Sotiyo</option>}
               {props.reaction  && <option value="4">Athanor</option>}
               {props.reaction  && <option value="5">Tatara</option>}
@@ -57,8 +59,8 @@ function ShortForm(props) {
           </Form.Group>
           <Form.Group className="calc-form-group" controlId={"rig_" + componentId}>
             <Form.Label>Rig</Form.Label>
-            <Form.Select onChange={handleOnchange}>
-              <option hidden>— select —</option>
+            <Form.Select {...field("buildingRig")}>
+              <option value="" hidden>— select —</option>
               <option value="0">None</option>
               <option value="1">T1</option>
               <option value="2">T2</option>
@@ -72,23 +74,20 @@ function ShortForm(props) {
             ref={typeaheadRef}
             id={`system_${componentId}`}
             minLength={2}
-            onChange={(selected) => {
-              !props.reaction ? setSystemPart(selected[0]) : setSystemReaction(selected[0]);
-              handleOnchange();
-            }}
+            onChange={(selected) => update("system", selected[0] ?? null)}
             options={props.optionsSys}
             placeholder="Search system…"
           />
         </Form.Group>
 
         <Form.Group className="calc-form-group" controlId={"ft_" + componentId}>
-          <Form.Label>Facility Tax %</Form.Label>
+          <Form.Label>Facility tax %</Form.Label>
           <Form.Control
             type="number"
             min={0}
             step="0.1"
             placeholder="0.0"
-            onChange={handleOnchange}
+            {...field("facilityTax")}
           />
         </Form.Group>
       </Form>

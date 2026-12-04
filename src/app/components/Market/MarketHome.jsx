@@ -1,29 +1,24 @@
 "use client";
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import axios from "axios";
-import { Alert } from "react-bootstrap";
 import MarketSearch from "./MarketSearch";
 import MarketCategoryTree from "./MarketCategoryTree";
 import MarketOrders from "./MarketOrders";
-import MarketHistory from "./MarketHistory";
 import Animated from "../Animated";
 import { publicApi } from "../../utils/axios";
 import { formatNumber, stripEveMarkup } from "../../utils/format";
+import { typeIconUrl } from "../../utils/eve";
 
 const ESI     = "https://esi.evetech.net/latest";
 
-function typeIconEndpoint(name) {
-  if (name && name.endsWith(" Blueprint Copy")) return "bpc";
-  if (name && name.endsWith(" Blueprint")) return "bp";
-  return "icon";
-}
-
+// Prices are quoted at each hub's main station, as traders do: region-wide orders from outlying
+// stations make best buy exceed best sell. History is per region (that's all ESI has).
 export const REGIONS = [
-  { id: 10000002, name: "Jita",    full: "The Forge"     },
-  { id: 10000043, name: "Amarr",   full: "Domain"        },
-  { id: 10000030, name: "Rens",    full: "Heimatar"      },
-  { id: 10000032, name: "Dodixie", full: "Sinq Laison"   },
-  { id: 10000042, name: "Hek",     full: "Metropolis"    },
+  { id: 10000002, station: 60003760, name: "Jita",    full: "Jita 4-4"     },
+  { id: 10000043, station: 60008494, name: "Amarr",   full: "Amarr 8"      },
+  { id: 10000030, station: 60004588, name: "Rens",    full: "Rens 6-8"     },
+  { id: 10000032, station: 60011866, name: "Dodixie", full: "Dodixie 9-20" },
+  { id: 10000042, station: 60005686, name: "Hek",     full: "Hek 8-12"     },
 ];
 
 // initialItem/initialTypeInfo come from /market/[typeId], so the item is in the server HTML.
@@ -57,7 +52,7 @@ function MarketHome({ initialItem = null, initialTypeInfo = null }) {
           params: { typeId, regionId: region.id },
         });
         if (activeTypeIdRef.current !== typeId) return; // a newer item was selected meanwhile
-        const all = res.data;
+        const all = res.data.filter((o) => o.location_id === region.station);
         setRegionData((prev) => ({
           ...prev,
           [region.id]: {
@@ -132,7 +127,7 @@ function MarketHome({ initialItem = null, initialTypeInfo = null }) {
 
         {/* ── Left panel ── */}
         <div id="market-left-panel">
-          <div id="market-panel-header">Browse</div>
+          <h2 id="market-panel-header">Browse the market</h2>
           <MarketSearch onItemSelect={handleTypeSelect} />
           <MarketCategoryTree
             onTypeSelect={handleTypeSelect}
@@ -147,18 +142,18 @@ function MarketHome({ initialItem = null, initialTypeInfo = null }) {
           {typeInfo && (
             <div id="market-item-header">
               <img
-                src={`https://images.evetech.net/types/${typeInfo.type_id}/${typeIconEndpoint(typeInfo.name)}?size=64`}
-                alt={typeInfo.name}
-                width={52}
-                height={52}
-                style={{ borderRadius: 3, border: "1px solid var(--market-border)", flexShrink: 0 }}
+                src={typeIconUrl(typeInfo.type_id, typeInfo.name, 64)}
+                alt=""
+                width={56}
+                height={56}
+                className="market-item-icon"
               />
               <div>
-                <h1 style={{ fontSize: "1rem", fontWeight: 600, margin: 0 }}>{typeInfo.name}</h1>
-                <div className="text-muted" style={{ fontSize: "0.75rem" }}>
-                  {typeInfo.volume         != null && <>Vol: {formatNumber(typeInfo.volume)} m³</>}
-                  {typeInfo.packaged_volume != null && <> · Packaged: {formatNumber(typeInfo.packaged_volume)} m³</>}
-                  {typeInfo.mass           != null && <> · Mass: {formatNumber(typeInfo.mass)} kg</>}
+                <h1 className="market-item-name">{typeInfo.name}</h1>
+                <div className="market-item-stats">
+                  {typeInfo.volume          != null && <span>Volume <b>{formatNumber(typeInfo.volume)} m³</b></span>}
+                  {typeInfo.packaged_volume != null && <span>Packaged <b>{formatNumber(typeInfo.packaged_volume)} m³</b></span>}
+                  {typeInfo.mass            != null && <span>Mass <b>{formatNumber(typeInfo.mass)} kg</b></span>}
                 </div>
                 {typeInfo.description && (
                   <p className="text-muted market-item-description">{stripEveMarkup(typeInfo.description)}</p>
@@ -169,9 +164,10 @@ function MarketHome({ initialItem = null, initialTypeInfo = null }) {
 
           {/* Placeholder */}
           {!selectedItem && (
-            <Alert variant="success" style={{ marginTop: 20, fontSize: "1rem" }}>
-              Select an item from the category tree or search to view market data.
-            </Alert>
+            <div className="empty-state">
+              <p className="empty-state-title">Find an item to compare hub prices</p>
+              <p>Search by name or open a market group on the left. Orders from all five trade hubs load side by side.</p>
+            </div>
           )}
 
           {/* All-region summary + expanded detail */}

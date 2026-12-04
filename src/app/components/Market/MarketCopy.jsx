@@ -11,16 +11,6 @@ const POPULAR = [
 export default function MarketCopy() {
   return (
     <>
-      <ToolCopy
-        heading="About the market browser"
-        intro={[
-          "Find any item through search or the in-game market group tree and compare buy and sell orders side by side in Jita, Amarr, Rens, Dodixie and Hek. Open a hub to see its full order book and daily price history.",
-        ]}
-        faqs={[
-          { q: "How fresh are the orders?", a: "Orders are refreshed from CCP's public EVE API at most 15 minutes after the last request for that item." },
-          { q: "How much price history is there?", a: "About 13 months of daily history per item and region, growing every day." },
-        ]}
-      />
       <nav className="container tool-copy" aria-labelledby="popular-items">
         <h2 id="popular-items" className="tool-copy-subhead">Prices of popular items</h2>
         <ul className="popular-items">
@@ -34,6 +24,16 @@ export default function MarketCopy() {
           ))}
         </ul>
       </nav>
+      <ToolCopy
+        heading="About the market browser"
+        intro={[
+          "Find any item through search or the in-game market group tree and compare buy and sell orders side by side in Jita, Amarr, Rens, Dodixie and Hek. Open a hub to see its full order book and daily price history.",
+        ]}
+        faqs={[
+          { q: "How fresh are the orders?", a: "Orders are refreshed from CCP's public EVE API at most 15 minutes after the last request for that item." },
+          { q: "How much price history is there?", a: "About 13 months of daily history per item and region, growing every day." },
+        ]}
+      />
     </>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect } from "react";
-import Alert from "react-bootstrap/Alert";
 import PiForm from "./PiForm";
 import PiResult from "./PiResult";
 import { publicApi } from "../../utils/axios";
@@ -119,12 +118,22 @@ export default function Picalculator() {
     }
   };
 
+  const chipClass = (pi, extra = "") => {
+    const inChain = hoveredDependencies.has(pi.id) || hoveredDependents.has(pi.id);
+    const selected = selectedItem === pi.name;
+    return [
+      "pi-chip",
+      extra,
+      selected && "is-selected",
+      (inChain || hoveredResource === pi.id) && !selected && "in-chain",
+      selectedItem && !selected && !inChain && "is-dim",
+    ].filter(Boolean).join(" ");
+  };
+
   return (
-    <div id="pi-diagram">
-      <h1 className="h2">PI CALCULATOR</h1>
-      <div id="picalculator">
-        <div id="diagram-label" />
-        <div id="picalculatorleft">
+    <div className="pi-page">
+      <div className="tool-layout">
+        <aside className="tool-panel">
           <PiForm
             piList={piList}
             setPiList={setPiList}
@@ -139,8 +148,8 @@ export default function Picalculator() {
             advancedFactory={advancedFactory}
             specialFactory={specialFactory}
           />
-        </div>
-        <div id="picalculatorright">
+        </aside>
+        <div className="tool-output">
           <PiResult
             piList={piList}
             selectedItem={selectedItem}
@@ -151,144 +160,68 @@ export default function Picalculator() {
           />
         </div>
       </div>
-      <h2 id="diagram-label">PLANET DIAGRAM</h2>
 
-      {/* PI Categories */}
-      <div
-        id="pi-columns"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          gap: "10px",
-          textAlign: "left",
-        }}
-      >
-        {categories.map((category, index) => {
-          const filteredData = piList.filter((pi) => pi.type === index + 1);
-          return (
-            <div
-              key={category}
-              id={`t${index + 1}`}
-              style={{ flex: 1, padding: "2px" }}
-            >
-              <div class="picategory">
-                <h3>{category}</h3>
-              </div>
-              {filteredData.map((pi) => {
-                const isSelected = selectedItem === pi.name;
-                const isInChain =
-                  hoveredDependencies.has(pi.id) ||
-                  hoveredDependents.has(pi.id);
-                const isHovered = hoveredResource === pi.id;
+      <section className="pi-diagram" aria-labelledby="pi-diagram-title">
+        <h2 id="pi-diagram-title">Planet diagram</h2>
+        <p className="pi-diagram-hint">
+          Hover a product to trace its chain. Click a P1 to P4 product to plan it.
+        </p>
 
-                return (
-                  <div
-                    key={pi.id}
-                    onMouseEnter={() => handleHover(pi.id)}
-                    onMouseLeave={() => handleHover(null)}
-                    onClick={() => handleSelection(pi)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      backgroundColor: isSelected
-                        ? "#0d6efd"
-                        : isInChain || isHovered
-                        ? "#444"
-                        : "#6c757d",
-                      padding: "4px 8px",
-                      borderRadius: "4px",
-                      color: "white",
-                      fontSize: "14px",
-                      marginBottom: "5px",
-                      cursor: pi.type > 1 ? "pointer" : "default",
-                      border: isSelected
-                        ? "2px solid #ffc107"
-                        : isInChain && selectedItem
-                        ? "2px solid rgba(255, 193, 7, 0.6)"
-                        : "2px solid transparent",
-                      boxShadow: isSelected
-                        ? "0 0 10px rgba(255, 193, 7, 0.5)"
-                        : isInChain && selectedItem
-                        ? "0 0 8px rgba(255, 193, 7, 0.3)"
-                        : "none",
-                      transition: "all 0.2s ease",
-                      opacity:
-                        selectedItem && !isSelected && !isInChain ? 0.5 : 1,
-                    }}
-                  >
-                    <img
-                      src={pi.icon}
-                      alt={pi.name}
-                      style={{ width: "20px", marginRight: "6px" }}
-                    />
-                    {pi.name}
-                  </div>
-                );
-              })}
+        <div className="pi-columns">
+          {categories.map((category, index) => (
+            <div key={category} className="pi-column">
+              <h3>{category}</h3>
+              {piList
+                .filter((pi) => pi.type === index + 1)
+                .map((pi) =>
+                  pi.type > 1 ? (
+                    <button
+                      type="button"
+                      key={pi.id}
+                      className={chipClass(pi)}
+                      aria-pressed={selectedItem === pi.name}
+                      onMouseEnter={() => handleHover(pi.id)}
+                      onMouseLeave={() => handleHover(null)}
+                      onFocus={() => handleHover(pi.id)}
+                      onBlur={() => handleHover(null)}
+                      onClick={() => handleSelection(pi)}
+                    >
+                      <img src={pi.icon} alt="" width={20} height={20} />
+                      {pi.name}
+                    </button>
+                  ) : (
+                    <div
+                      key={pi.id}
+                      className={chipClass(pi)}
+                      onMouseEnter={() => handleHover(pi.id)}
+                      onMouseLeave={() => handleHover(null)}
+                    >
+                      <img src={pi.icon} alt="" width={20} height={20} />
+                      {pi.name}
+                    </div>
+                  )
+                )}
             </div>
-          );
-        })}
-      </div>
-
-      {/* Planets Section */}
-      <div id="planets" style={{ marginTop: "20px", textAlign: "center" }}>
-        <span id="pipanetstext">PLANETS</span>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            flexWrap: "wrap",
-            gap: "10px",
-          }}
-        >
-          {piList
-            .filter((pi) => pi.type === 0) // Filter planets (type 0)
-            .map((planet) => {
-              const isInChain =
-                hoveredDependencies.has(planet.id) ||
-                hoveredDependents.has(planet.id);
-              const isHovered = hoveredResource === planet.id;
-
-              return (
-                <span
-                  key={planet.id}
-                  onMouseEnter={() => handleHover(planet.id)}
-                  onMouseLeave={() => handleHover(null)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    backgroundColor:
-                      isInChain || isHovered ? "#444" : "#6c757d",
-                    padding: "4px 8px",
-                    borderRadius: "4px",
-                    color: "white",
-                    fontSize: "14px",
-                    minWidth: "100px",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    border:
-                      isInChain && selectedItem
-                        ? "2px solid rgba(255, 193, 7, 0.6)"
-                        : "2px solid transparent",
-                    boxShadow:
-                      isInChain && selectedItem
-                        ? "0 0 8px rgba(255, 193, 7, 0.3)"
-                        : "none",
-                    transition: "all 0.2s ease",
-                    opacity: selectedItem && !isInChain ? 0.5 : 1,
-                  }}
-                >
-                  <img
-                    src={planet.icon}
-                    alt={planet.name}
-                    style={{ width: "20px", marginRight: "6px" }}
-                  />
-                  {planet.name}
-                </span>
-              );
-            })}
+          ))}
         </div>
-      </div>
+
+        <h3 className="pi-planets-title">Planets</h3>
+        <div className="pi-planets">
+          {piList
+            .filter((pi) => pi.type === 0)
+            .map((planet) => (
+              <div
+                key={planet.id}
+                className={chipClass(planet, "pi-planet")}
+                onMouseEnter={() => handleHover(planet.id)}
+                onMouseLeave={() => handleHover(null)}
+              >
+                <img src={planet.icon} alt="" width={20} height={20} />
+                {planet.name}
+              </div>
+            ))}
+        </div>
+      </section>
     </div>
   );
 }

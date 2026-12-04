@@ -1,15 +1,16 @@
-import React from "react";
-import Button from "react-bootstrap/Button";
+import Form from "react-bootstrap/Form";
 
-function AdvancedModeToggle(props) {
+// Advanced mode adds separate structure settings for components and reactions
+function AdvancedModeToggle({ advancedMode, setAdvancedMode }) {
   return (
-    <Button
-      variant="secondary"
+    <Form.Check
+      type="switch"
       id="advmode"
-      onClick={() => props.setAdvancedMode(!props.advancedMode)}
-    >
-      {props.advancedMode ? "Basic Mode" : "Advanced Mode"}
-    </Button>
+      className="calc-advanced-toggle"
+      label="Advanced mode"
+      checked={advancedMode}
+      onChange={() => setAdvancedMode(!advancedMode)}
+    />
   );
 }
 

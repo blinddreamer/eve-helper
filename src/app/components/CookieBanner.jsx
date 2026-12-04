@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Script from "next/script";
+import Link from "next/link";
 
 const CONSENT_KEY = "cookieConsent"; // "true" = accepted, "false" = declined
 
@@ -48,33 +49,19 @@ export default function CookieBanner() {
   if (consent === undefined || consent === "false") return null;
 
   return (
-    <div className="d-flex flex-column align-items-center justify-content-center bg-gray-800 text-white p-4">
-      <div className="flex-grow mb-4">
-        <p id="cookie" className="text-sm text-center">
-          This site uses cookies to enhance your experience, analyze site
-          traffic, and offer personalized content. Analytics only run if you accept.
-          <br /> You can learn more about how we use cookies and manage your
-          preferences in our{" "}
-          <a href="/cookie-policy" className="text-blue-300">
-            Cookie Policy
-          </a>
-          .
-        </p>
-      </div>
-      <div className="d-flex gap-3">
-        <button
-          onClick={() => choose("true")}
-          className="btn btn-secondary px-4 py-2 rounded text-white"
-        >
-          Accept All Cookies
+    <section className="cookie-banner" aria-label="Cookie consent">
+      <p>
+        EVE Helper uses Statcounter cookies to count visits. They only load if you allow them.{" "}
+        <Link href="/cookie-policy">Cookie policy</Link>
+      </p>
+      <div className="cookie-banner-actions">
+        <button type="button" className="btn btn-sm btn-primary" onClick={() => choose("true")}>
+          Allow analytics
         </button>
-        <button
-          onClick={() => choose("false")}
-          className="btn btn-secondary px-4 py-2 rounded text-white"
-        >
+        <button type="button" className="btn btn-sm btn-secondary" onClick={() => choose("false")}>
           Decline
         </button>
       </div>
-    </div>
+    </section>
   );
 }

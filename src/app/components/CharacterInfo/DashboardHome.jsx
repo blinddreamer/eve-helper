@@ -18,7 +18,7 @@ export default function DashboardHome() {
           }
         };
         fetchWallet()
-      }, [wallet]);
+      }, []); // once on mount: depending on wallet refetched forever
     return (
 
         <>

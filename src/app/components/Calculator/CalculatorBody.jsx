@@ -1,7 +1,4 @@
 import React, { useState, useEffect } from "react";
-import Container from "react-bootstrap/Container";
-import Row from "react-bootstrap/Row";
-import Col from "react-bootstrap/Col";
 import Calculator from "./Calculator.jsx";
 import GetForm from "./CalculatorForm.jsx";
 import AdvancedModeToggle from "../AdvancedModeToggle.jsx";
@@ -19,8 +16,8 @@ function CalculatorBody(props) {
   const [isClicked, setIsClicked] = useState(false);
   const [optionsBp, setOptionsBp] = useState([]);
   const [optionsSys, setOptionsSys] = useState([]);
-  const [regions, setRegions] = useState([{}]);
-  const [stations, setStations] = useState([{}]);
+  const [regions, setRegions] = useState([]);
+  const [stations, setStations] = useState([]);
   const [isCopied, setIsCopied] = useState({});
   const [requestId, setRequestId] = useState({});
   const [checkedItems, setCheckedItems] = useState({});
@@ -78,72 +75,57 @@ function CalculatorBody(props) {
       setRequestId(requestId);
     } catch (error) {
       console.error("Error:", error.message);
-      setErrorMessage(
-        "Item '" + formData.blueprintName + "' not found in database !"
-      );
+      setErrorMessage(`Couldn't calculate "${formData.blueprintName}". Check the blueprint name and try again.`);
     } finally {
       setIsLoading(false);
     }
   };
   return (
-    <>
-      
-        <Container>
-          <Row>
-            {/* side by side from lg up; stacked (form first) on smaller screens */}
-            <Col xs={12} lg>
-              <Col>
-                <div id="menuleft">
-                  <AdvancedModeToggle
-                    setAdvancedMode={props.setAdvancedMode}
-                    advancedMode={props.advancedMode}
-                  />
-                  <GetForm
-                    setFormData={setFormData}
-                    setIsClicked={setIsClicked}
-                    isLoading={isLoading}
-                    optionsBp={optionsBp}
-                    optionsSys={optionsSys}
-                    advancedMode={props.advancedMode}
-                    setFormDataPart={setFormDataPart}
-                    setFormDataReaction={setFormDataReaction}
-                    stations={stations}
-                    blueprintComplexity={blueprintComplexity}
-                    setBlueprintComplexity={setBlueprintComplexity}
-                    bpDetails={bpDetails}
-                  ></GetForm>
-                </div>
-               </Col>
-            </Col>
-            <Col xs={12} lg={9}>
-              <Calculator
-                materialsList={materialsList}
-                setMaterialsList={setMaterialsList}
-                errorMessage={errorMessage}
-                setErrorMessage={setErrorMessage}
-                initialBlueprint={initialBlueprint}
-                setInitialBlueprint={setInitialBlueprint}
-                openState={openState}
-                setOpenState={setOpenState}
-                optionsSys={optionsSys}
-                advancedMode={props.advancedMode}
-                setAdvancedMode={props.setAdvancedMode}
-                formData={formData}
-                formDataPart={formDataPart}
-                formDataReaction={formDataReaction}
-                isLoading={isLoading}
-                setIsLoading={setIsLoading}
-                requestId={requestId}
-                checkedItems={checkedItems}
-                setCheckedItems={setCheckedItems}
-                isCopied={isCopied}
-                setIsCopied={setIsCopied}
-              />
-            </Col>
-          </Row>
-        </Container>
-      
-    </>
+    <div className="container tool-layout">
+      {/* form beside the results from lg up; stacked (form first) on smaller screens */}
+      <aside className="tool-panel">
+        <AdvancedModeToggle setAdvancedMode={props.setAdvancedMode} advancedMode={props.advancedMode} />
+        <GetForm
+          setFormData={setFormData}
+          setIsClicked={setIsClicked}
+          isLoading={isLoading}
+          optionsBp={optionsBp}
+          optionsSys={optionsSys}
+          advancedMode={props.advancedMode}
+          setFormDataPart={setFormDataPart}
+          setFormDataReaction={setFormDataReaction}
+          stations={stations}
+          blueprintComplexity={blueprintComplexity}
+          setBlueprintComplexity={setBlueprintComplexity}
+          bpDetails={bpDetails}
+        />
+      </aside>
+      <div className="tool-output">
+        <Calculator
+          materialsList={materialsList}
+          setMaterialsList={setMaterialsList}
+          errorMessage={errorMessage}
+          setErrorMessage={setErrorMessage}
+          initialBlueprint={initialBlueprint}
+          setInitialBlueprint={setInitialBlueprint}
+          openState={openState}
+          setOpenState={setOpenState}
+          optionsSys={optionsSys}
+          advancedMode={props.advancedMode}
+          setAdvancedMode={props.setAdvancedMode}
+          formData={formData}
+          formDataPart={formDataPart}
+          formDataReaction={formDataReaction}
+          isLoading={isLoading}
+          setIsLoading={setIsLoading}
+          requestId={requestId}
+          checkedItems={checkedItems}
+          setCheckedItems={setCheckedItems}
+          isCopied={isCopied}
+          setIsCopied={setIsCopied}
+        />
+      </div>
+    </div>
   );
 }
 

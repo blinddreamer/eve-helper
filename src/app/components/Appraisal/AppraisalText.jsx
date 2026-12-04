@@ -26,7 +26,7 @@ function AppraisalText(props) {
               placeholder="Optional note…"
             />
           </Form.Group>
-          <Button variant="secondary" className="w-100 mt-2" onClick={props.calculateAppraisal}>
+          <Button variant="primary" className="w-100 mt-2" onClick={props.calculateAppraisal} disabled={props.isLoading}>
             {props.isLoading ? (
               <>
                 <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />{" "}

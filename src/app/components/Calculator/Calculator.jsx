@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import Table from "react-bootstrap/Table";
 import Alert from "react-bootstrap/Alert";
 import Button from "react-bootstrap/Button";
@@ -9,6 +9,10 @@ import { OverlayTrigger, Tooltip, Popover } from "react-bootstrap";
 import { GiBasket } from "react-icons/gi";
 import { publicApi } from "../../utils/axios";
 import { formatIsk, formatNumber } from "../../utils/format";
+import {
+  calculateQuantity, calculateJobCosts, generateCopyText, getExcess, isMassUpdateClickable,
+  isSelectedForCraft, massUpdateStatus, needsFuel,
+} from "../../utils/materials.mjs";
 
 function Calculator(props) {
   const [isLoading, setIsLoading] = useState(false);
@@ -22,7 +26,7 @@ function Calculator(props) {
     const newCheckedStatus = {};
 
     props.materialsList.forEach((mat) => {
-      const isChecked = massUpdateStatus(mat.tier);
+      const isChecked = massUpdateStatus(props.materialsList, mat.tier);
       newCheckedStatus["all_" + mat.tier] = isChecked;
     });
 
@@ -35,11 +39,12 @@ function Calculator(props) {
     return (
       <>
         {!props.initialBlueprint.materialsList && (
-          <div id="start-message">
-            <Alert variant="success">
-              Choose blueprint or reaction formula to start. If advanced mode is
-              enabled please fill the required fields for better calculations.
-            </Alert>
+          <div className="empty-state">
+            <p className="empty-state-title">Pick a blueprint or reaction formula to start</p>
+            <p>
+              You&apos;ll get the full bill of materials, job costs and profit. In advanced mode, fill in the
+              component and reaction structures to choose which parts to build yourself.
+            </p>
           </div>
         )}
 
@@ -48,7 +53,7 @@ function Calculator(props) {
             <div id="blueprintHeader">
               {/* Icon */}
               <div className="calc-header-icon">
-                <img id="propimage" src={props.initialBlueprint.icon} loading="lazy" />
+                <img id="propimage" src={props.initialBlueprint.icon} alt="" width={64} height={64} />
                 <div className="calc-header-name">{props.initialBlueprint.name}</div>
               </div>
 
@@ -59,7 +64,7 @@ function Calculator(props) {
                   <span className="calc-stat-value">{volumeFormat.format(props.initialBlueprint.totalVolume)} m³</span>
                 </div>
                 <div className="calc-stat-row">
-                  <span className="calc-stat-label">Craft Cost</span>
+                  <span className="calc-stat-label">Craft cost</span>
                   <span className="calc-stat-value">
                     {"ISK " + formatIsk((transactionType === "sell"
                       ? props.initialBlueprint.sellCraftPrice
@@ -68,13 +73,13 @@ function Calculator(props) {
                   </span>
                 </div>
                 <div className="calc-stat-row">
-                  <span className="calc-stat-label">Sell Order</span>
+                  <span className="calc-stat-label">Sell order</span>
                   <span className="calc-stat-value">
                     {"ISK " + formatIsk(props.initialBlueprint.totalSellPrice)}
                   </span>
                 </div>
                 <div className="calc-stat-row">
-                  <span className="calc-stat-label">Buy Order</span>
+                  <span className="calc-stat-label">Buy order</span>
                   <span className="calc-stat-value">
                     {"ISK " + formatIsk(props.initialBlueprint.totalBuyPrice)}
                   </span>
@@ -102,8 +107,8 @@ function Calculator(props) {
                   onClick={() => handleMultiBuyCopy("copy_" + props.initialBlueprint.name)}
                 >
                   {!props.isCopied["copy_" + props.initialBlueprint.name]
-                    ? <><GiBasket /> Copy Mats</>
-                    : "Copied ✓"}
+                    ? <><GiBasket /> Copy materials</>
+                    : props.isCopied["copy_" + props.initialBlueprint.name] === "failed" ? "Copy failed" : "Copied"}
                 </Button>
 
                 <div className="calc-toggles-row">
@@ -130,7 +135,7 @@ function Calculator(props) {
               </div>
             </div>
             {generateOutputTables()}
-            {checkForFuel(props.materialsList) &&
+            {needsFuel(props.materialsList) &&
               generateTable(props.materialsList, 105, true)}
 
             <Modal
@@ -163,13 +168,13 @@ function Calculator(props) {
 
     while (props.materialsList.filter((mat) => mat.tier == index).length > 0) {
       tables.push(
-        generateTable(
+        <Fragment key={"tier_" + index}>{generateTable(
           props.materialsList.filter(
             (mat) => mat.tier == index && mat.selectedForCraft
           ),
           index + 1,
           false
-        )
+        )}</Fragment>
       );
       index++;
     }
@@ -367,7 +372,7 @@ function Calculator(props) {
                         ? "fuel"
                         : "none"}
                     </td>
-                    <td key={"td_excess" + index} className="num">{getExcess(mat)}</td>
+                    <td key={"td_excess" + index} className="num">{getExcess(props.materialsList, mat)}</td>
                     <td key={"td_checkBox" + index}>
                       <OverlayTrigger
                         placement="right" // Position of tooltip
@@ -380,7 +385,7 @@ function Calculator(props) {
                           ) : mat.isCreatable ? (
                             mat.activityId == 105 ? (
                               <Tooltip id="checkbox-tooltip">
-                                Fuel support is comming soon
+                                Fuel support is coming soon
                               </Tooltip>
                             ) : checkFormDataStatus(mat.activityId) ? (
                               <Tooltip id="checkbox-tooltip">
@@ -389,7 +394,7 @@ function Calculator(props) {
                               </Tooltip>
                             ) : (
                               <Tooltip id="checkbox-tooltip">
-                                Plese fill Components/Reaction Structure to
+                                Fill in the component/reaction structure to
                                 Enable
                               </Tooltip>
                             )
@@ -403,7 +408,7 @@ function Calculator(props) {
                         <span>
                           <Form.Check
                             role={mat.isCreatable ? "button" : ""}
-                            checked={getIsChecked(mat)}
+                            checked={isSelectedForCraft(props.materialsList, mat)}
                             disabled={
                               !props.advancedMode ||
                               !mat.isCreatable ||
@@ -438,9 +443,9 @@ function Calculator(props) {
                       </Tooltip>
                     ) : tier == 105 ? (
                       <Tooltip id="checkbox-tooltip">
-                        Fuel support is comming soon
+                        Fuel support is coming soon
                       </Tooltip>
-                    ) : isMassUpdateClickable(tier) ? (
+                    ) : isMassUpdateClickable(props.materialsList, tier) ? (
                       checkFormDataStatusForMulti(tier) ? (
                         <Tooltip id="checkbox-tooltip">
                           Fill Required Component/Reaction Structure.
@@ -462,7 +467,7 @@ function Calculator(props) {
                     <Form.Check
                       disabled={
                         !props.advancedMode ||
-                        !isMassUpdateClickable(tier) ||
+                        !isMassUpdateClickable(props.materialsList, tier) ||
                         checkFormDataStatusForMulti(tier) ||
                         tier == 105
                       }
@@ -496,7 +501,7 @@ function Calculator(props) {
                           <tr>
                             <td>Total</td>
                             <td>
-                              {"ISK " + formatIsk(calculateJobCosts(tier))}
+                              {"ISK " + formatIsk(calculateJobCosts(props.materialsList, tier))}
                             </td>
                           </tr>
                         </tbody>
@@ -505,7 +510,7 @@ function Calculator(props) {
                   </Popover>
                 }
               >
-                <td className="num calc-total-value">ISK {formatIsk(calculateJobCosts(tier))}</td>
+                <td className="num calc-total-value">ISK {formatIsk(calculateJobCosts(props.materialsList, tier))}</td>
               </OverlayTrigger>
               <td colSpan={3}></td>
             </tr>
@@ -517,88 +522,41 @@ function Calculator(props) {
   }
 
   // COPY FUNCTION
-  function generateCopyText(materials) {
-    let copyText = "";
-    let visited = new Set(); // Track already copied materials
-
-    materials.forEach((mat) => {
-      copyText = checkMatsToCopyRecursive(mat.materialsList, copyText, visited);
-    });
-
-    return copyText;
-  }
-
-  function checkMatsToCopyRecursive(materials, copyText, visited) {
-    materials.forEach((mat) => {
-      if (visited.has(mat.name)) return; // Skip duplicates
-
-      const skipCopy = props.materialsList.find(
-        (bp) => bp.name === mat.name && bp.selectedForCraft
-      );
-
-      if (!skipCopy) {
-        copyText += `${mat.name} ${calculateQuantity(
-          props.materialsList,
-          mat.name
-        )} \n`;
-        visited.add(mat.name); // Mark as copied
-      } else {
-        copyText = checkMatsToCopyRecursive(
-          skipCopy.materialsList,
-          copyText,
-          visited
-        );
-      }
-    });
-
-    return copyText;
-  }
 
   async function handleMultiBuyCopy(id) {
     try {
       await navigator.clipboard.writeText(
-        generateCopyText(
-          props.materialsList.filter((mat) => mat.selectedForCraft)
-        )
+generateCopyText(props.materialsList, props.materialsList.filter((mat) => mat.selectedForCraft))
       );
-      console.log("Text copied");
       props.setIsCopied({ [id]: true });
-      // Reset back to "Copy" after 2 seconds
-      setTimeout(() => {
-        props.setIsCopied({ [id]: false });
-      }, 500);
     } catch (error) {
       console.error("Error copying text: ", error);
-      alert("Failed to copy text.");
+      props.setIsCopied({ [id]: "failed" });
     }
+    // back to "Copy Mats" after 2 seconds
+    setTimeout(() => props.setIsCopied({ [id]: false }), 2000);
+  }
+
+  // the advanced-mode structure settings for one material: reaction settings for reactions, component ones otherwise
+  function jobSettings(material) {
+    const isReaction = material.activityId === 11;
+    const form = isReaction ? props.formDataReaction : props.formDataPart;
+    return {
+      requestId: props.requestId,
+      blueprintName: material.name,
+      tier: material.tier,
+      blueprintMe: isReaction ? 0 : form.blueprintMe,
+      building: form.building,
+      buildingRig: form.buildingRig,
+      system: form.system,
+      facilityTax: form.facilityTax,
+    };
   }
 
   // HELPING FUNCTIONS
   async function updateMaterialStats(material) {
     setIsLoading(true);
-    let request = {
-      requestId: props.requestId,
-      blueprintName: material.name,
-      tier: material.tier,
-      blueprintMe:
-        material.activityId === 11 ? 0 : props.formDataPart.blueprintMe,
-      building:
-        material.activityId === 11
-          ? props.formDataReaction.building
-          : props.formDataPart.building,
-      buildingRig:
-        material.activityId === 11
-          ? props.formDataReaction.buildingRig
-          : props.formDataPart.buildingRig,
-      system:
-        material.activityId === 11
-          ? props.formDataReaction.system
-          : props.formDataPart.system,
-      facilityTax:
-        material.activityId === 11
-          ? props.formDataReaction.facilityTax
-          : props.formDataPart.facilityTax,
-    };
+    const request = jobSettings(material);
     try {
       const response = await publicApi.post("update-type", request);
       props.setMaterialsList(response.data.blueprintResult);
@@ -637,31 +595,7 @@ function Calculator(props) {
 
   async function massUpdateMaterialStats(materials) {
     setIsLoading(true);
-    let requests = materials.map((material) => ({
-      requestId: props.requestId,
-      blueprintName: material.name,
-      tier: material.tier,
-      blueprintMe:
-        material.activityId === 11
-          ? props.formDataReaction.blueprintMe
-          : props.formDataPart.blueprintMe,
-      building:
-        material.activityId === 11
-          ? props.formDataReaction.building
-          : props.formDataPart.building,
-      buildingRig:
-        material.activityId === 11
-          ? props.formDataReaction.buildingRig
-          : props.formDataPart.buildingRig,
-      system:
-        material.activityId === 11
-          ? props.formDataReaction.system
-          : props.formDataPart.system,
-      facilityTax:
-        material.activityId === 11
-          ? props.formDataReaction.facilityTax
-          : props.formDataPart.facilityTax,
-    }));
+    const requests = materials.map(jobSettings);
     try {
       const response = await publicApi.post("mass-update-type",
         requests
@@ -674,43 +608,6 @@ function Calculator(props) {
     } finally {
       setIsLoading(false);
     }
-  }
-
-  function isMassUpdateClickable(tier) {
-    return props.materialsList.some(
-      (mat) =>
-        mat.tier === tier - 1 &&
-        mat.isCreatable &&
-        mat.materialsList.some(
-          (subMat) => subMat.isCreatable && subMat.tier !== 105
-        )
-    );
-  }
-
-  function calculateQuantity(originalData, blueprintName) {
-    return originalData
-      .filter(
-        (mat) =>
-          mat.selectedForCraft &&
-          mat.materialsList.some((m) => m.name === blueprintName)
-      )
-      .flatMap((mat) => mat.materialsList)
-      .filter((m) => m.name === blueprintName)
-      .map((m) => m.quantity)
-      .reduce((sum, qty) => sum + qty, 0);
-  }
-
-  function calculateJobCosts(tier) {
-    return props.materialsList
-      .filter((mat) => mat.tier === tier - 1)
-      .map((mat) => mat.industryCosts)
-      .reduce((sum, costs) => sum + costs, 0);
-  }
-
-  function getIsChecked(material) {
-    return props.materialsList.some(
-      (mat) => mat.name === material.name && mat.selectedForCraft
-    );
   }
 
   function showTooltipTableInfo(mat) {
@@ -748,29 +645,6 @@ function Calculator(props) {
           </td>
         </tr>
       ));
-  }
-
-  function massUpdateStatus(tier) {
-    return props.materialsList
-      .filter((mat) => mat.tier === tier - 1) // Get materials from previous tier
-      .flatMap((mat) => mat.materialsList)
-      .filter((mat) => mat.isCreatable) // Flatten their required materials
-      .every((mat) => {
-        const bp = props.materialsList.find((bp) => bp.name === mat.name);
-        return bp ? bp.selectedForCraft : false; // Prevent undefined errors
-      });
-  }
-
-  function getExcess(material) {
-    const foundMat = props.materialsList.find(
-      (mat) => mat.name === material.name && mat.selectedForCraft
-    );
-    if (!foundMat) return 0;
-
-    return foundMat.craftQuantity > 1
-      ? foundMat.craftQuantity * foundMat.jobsCount -
-          calculateQuantity(props.materialsList, material.name)
-      : 0;
   }
 
   function checkFormDataStatusForMulti(tier) {
@@ -820,16 +694,10 @@ function Calculator(props) {
           props.formDataPart.blueprintMe != null;
   }
 
-  function checkForFuel(originalData) {
-    return originalData
-      .filter((mat) => mat.selectedForCraft)
-      .some((mat) => mat.materialsList.some((m) => m.activityId === 105));
-  }
-
   return (
     <>
       {props.errorMessage ? (
-        <Alert>{props.errorMessage}</Alert>
+        <Alert variant="danger" className="mt-0">{props.errorMessage}</Alert>
       ) : (
         displayCommon()
       )}

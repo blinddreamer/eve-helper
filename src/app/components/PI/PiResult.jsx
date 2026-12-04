@@ -144,21 +144,17 @@ function PiResult(props) {
 
   if (!selectedItem) {
     return (
-      <div
-        role="alert"
-        class="fade alert alert-success show"
-        id="piResult"
-        style={{ marginTop: "20px", fontSize: "1rem" }}
-      >
-        <span>Select an end material to see production requirements</span>
+      <div className="empty-state">
+        <p className="empty-state-title">Pick an end product to plan its chain</p>
+        <p>Choose a P1 to P4 commodity on the left, or click one in the diagram below.</p>
       </div>
     );
   }
 
   if (productionChain.length === 0) {
     return (
-      <div id="piResult" style={{ marginTop: "20px" }}>
-        <p>No production data available for selected material</p>
+      <div className="empty-state">
+        <p className="empty-state-title">No production data for {selectedItem}</p>
       </div>
     );
   }
@@ -174,34 +170,36 @@ function PiResult(props) {
   };
 
   return (
-    <div id="piResult" style={{ marginTop: "20px" }}>
+    <div className="pi-result">
+      <h2 className="pi-result-title">Production chain for {selectedItem}</h2>
       {totalT1Cost > 0 && (
-        <div id="gnomagpt">
-          <span id="gnomagps1">
-            <strong>Total T1 Material Cost: {formatISK(totalT1Cost)}</strong>
-          </span>
-          <span id="gnomagps1">
-            <strong>Total Build Time: {formatTime(totalBuildTime)}</strong>
-          </span>
-        </div>
+        <dl className="pi-summary">
+          <div>
+            <dt>P0 material cost</dt>
+            <dd>{formatISK(totalT1Cost)}</dd>
+          </div>
+          <div>
+            <dt>Total build time</dt>
+            <dd>{formatTime(totalBuildTime)}</dd>
+          </div>
+        </dl>
       )}
 
-      <span id="bakteria">Production Requirements for {selectedItem}</span>
-
-      <Table striped bordered hover size="sm">
+      <div className="table-scroll">
+      <Table hover size="sm" className="pi-table">
         <thead>
           <tr>
             <th>Material</th>
             <th>Tier</th>
             <th>Factory Type</th>
-            <th>Required Qty</th>
-            <th>Actual Output</th>
-            <th>Cycles Needed</th>
-            <th>Factory Count</th>
-            <th>Cycles/Factory</th>
-            <th>Cycle Time</th>
-            <th>Total Time</th>
-            <th>Total Price</th>
+            <th className="num">Required</th>
+            <th className="num">Output</th>
+            <th className="num">Cycles</th>
+            <th className="num">Factories</th>
+            <th className="num">Cycles / factory</th>
+            <th className="num">Cycle time</th>
+            <th className="num">Total time</th>
+            <th className="num">Total price</th>
           </tr>
         </thead>
         <tbody>
@@ -235,33 +233,20 @@ function PiResult(props) {
                 const tierTotalTime = availableCyclePerJob * item.cycleTime;
 
                 rows.push(
-                  <tr
-                    key={`separator-${item.tier}`}
-                    style={{
-                      backgroundColor: "var(--bs-warning)",
-                      fontWeight: "bold",
-                      color: "#000",
-                    }}
-                  >
-                    <td colSpan="11" style={{ padding: "10px 15px" }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                          gap: "10px",
-                        }}
-                      >
-                        <strong>
-                          Total {getTierName(item.tier - 1)} Material Cost:{" "}
-                          {tierTotalPrice > 0 ? formatISK(tierTotalPrice) : "-"}
-                        </strong>
-                        <strong>
-                          Total {getTierName(item.tier)} Build Time:{" "}
-                          {formatTime(tierTotalTime)}
-                        </strong>
-                      </div>
+                  <tr key={`separator-${item.tier}`} className="pi-tier-row">
+                    <td colSpan="11">
+                      <span className="pi-tier-name">{getTierName(item.tier)}</span>
+                      {item.tier === 1 ? (
+                        <span>Raw materials, extracted on planets</span>
+                      ) : (
+                        <>
+                          <span>
+                            {getTierName(item.tier - 1)} material cost{" "}
+                            {tierTotalPrice > 0 ? formatISK(tierTotalPrice) : "—"}
+                          </span>
+                          <span>Build time {formatTime(tierTotalTime)}</span>
+                        </>
+                      )}
                     </td>
                   </tr>
                 );
@@ -273,39 +258,21 @@ function PiResult(props) {
               rows.push(
                 <tr key={`${item.id}-${index}`}>
                   <td>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                      }}
-                    >
-                      <img
-                        src={item.icon}
-                        alt={item.name}
-                        style={{ width: "24px" }}
-                      />
-                      <span style={{ paddingLeft: `${item.depth * 20}px` }}>
-                        {item.name}
-                      </span>
+                    <div className="pi-item" style={{ paddingLeft: `${item.depth * 16}px` }}>
+                      <img src={item.icon} alt="" width={24} height={24} />
+                      <span>{item.name}</span>
                     </div>
                   </td>
                   <td>{getTierName(item.tier)}</td>
                   <td>{getFactoryType(item.tier)}</td>
-                  <td>{item.requiredQuantity.toLocaleString()}</td>
-                  <td>{item.actualOutput.toLocaleString()}</td>
-                  <td>{item.cyclesNeeded}</td>
-                  <td>{item.factoryCount}</td>
-                  <td>{item.cyclesPerFactory}</td>
-                  <td>{formatTime(item.cycleTime)}</td>
-                  <td>{formatTime(item.totalTime)}</td>
-                  <td>
-                    {item.totalPrice > 0 ? (
-                      <strong>{formatISK(item.totalPrice)}</strong>
-                    ) : (
-                      <span style={{ color: "#6c757d" }}>-</span>
-                    )}
-                  </td>
+                  <td className="num">{item.requiredQuantity.toLocaleString()}</td>
+                  <td className="num">{item.actualOutput.toLocaleString()}</td>
+                  <td className="num">{item.cyclesNeeded}</td>
+                  <td className="num">{item.factoryCount}</td>
+                  <td className="num">{item.cyclesPerFactory}</td>
+                  <td className="num">{formatTime(item.cycleTime)}</td>
+                  <td className="num">{formatTime(item.totalTime)}</td>
+                  <td className="num">{item.totalPrice > 0 ? formatISK(item.totalPrice) : "—"}</td>
                 </tr>
               );
             });
@@ -314,6 +281,7 @@ function PiResult(props) {
           })()}
         </tbody>
       </Table>
+      </div>
     </div>
   );
 }

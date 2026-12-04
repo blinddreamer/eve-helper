@@ -1,16 +1,8 @@
 "use client";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { publicApi } from "../../utils/axios";
+import { typeIconUrl } from "../../utils/eve";
 
-function typeIconUrl(typeId, name) {
-  if (name && name.endsWith(" Blueprint Copy")) {
-    return `https://images.evetech.net/types/${typeId}/bpc?size=32`;
-  }
-  if (name && name.endsWith(" Blueprint")) {
-    return `https://images.evetech.net/types/${typeId}/bp?size=32`;
-  }
-  return `https://images.evetech.net/types/${typeId}/icon?size=32`;
-}
 
 async function buildTypeIndex() {
   const res = await publicApi.get(`market/types`);
@@ -18,17 +10,21 @@ async function buildTypeIndex() {
   return res.data;
 }
 
-function MarketSearch({ onItemSelect }) {
+// loadOnFocus: fetch the ~19k item index only once the box is used (homepage); large: bigger input
+function MarketSearch({ onItemSelect, loadOnFocus = false, large = false }) {
   const [types,     setTypes]     = useState([]);   // full index
-  const [status,    setStatus]    = useState("loading"); // loading | ready
+  const [status,    setStatus]    = useState(loadOnFocus ? "idle" : "loading"); // idle | loading | ready | error
+  const [wanted,    setWanted]    = useState(!loadOnFocus);
   const [query,     setQuery]     = useState("");
   const [results,   setResults]   = useState([]);
   const [open,      setOpen]      = useState(false);
+  const [active,    setActive]    = useState(-1);    // keyboard-highlighted option
   const inputRef    = useRef(null);
   const wrapperRef  = useRef(null);
 
   // Load type index from backend (cached globally server-side)
   useEffect(() => {
+    if (!wanted) return;
     setStatus("loading");
     buildTypeIndex()
       .then((index) => {
@@ -36,7 +32,7 @@ function MarketSearch({ onItemSelect }) {
         setStatus("ready");
       })
       .catch(() => setStatus("error"));
-  }, []);
+  }, [wanted]);
 
   // Filter as user types
   useEffect(() => {
@@ -46,10 +42,14 @@ function MarketSearch({ onItemSelect }) {
       return;
     }
     const q = query.toLowerCase();
+    // exact name first, then names starting with the query, then the rest: "plex" finds PLEX before "Full Duplex"
+    const rank = (name) => (name === q ? 0 : name.startsWith(q) ? 1 : 2);
     const matches = types
       .filter((t) => t.name.toLowerCase().includes(q))
+      .sort((a, b) => rank(a.name.toLowerCase()) - rank(b.name.toLowerCase()) || a.name.localeCompare(b.name))
       .slice(0, 20);
     setResults(matches);
+    setActive(-1);
     setOpen(matches.length > 0);
   }, [query, types]);
 
@@ -73,36 +73,55 @@ function MarketSearch({ onItemSelect }) {
     [onItemSelect]
   );
 
+  function onKeyDown(e) {
+    if (!open) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => (i + 1) % results.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => (i <= 0 ? results.length - 1 : i - 1)); }
+    else if (e.key === "Enter" && results.length) { e.preventDefault(); handleSelect(results[Math.max(active, 0)]); }
+    else if (e.key === "Escape") setOpen(false);
+  }
+
   return (
     <div id="market-search-box" ref={wrapperRef} style={{ position: "relative" }}>
       <input
         ref={inputRef}
-        className="form-control form-control-sm"
+        type="search"
+        role="combobox"
+        aria-label="Search market items"
+        aria-expanded={open}
+        aria-controls="market-search-results"
+        aria-autocomplete="list"
+        aria-activedescendant={open && active >= 0 ? `market-search-${results[active]?.typeId}` : undefined}
+        onKeyDown={onKeyDown}
+        className={`form-control ${large ? "form-control-lg" : "form-control-sm"}`}
         placeholder={
-          status === "loading" ? "Building index..." :
+          status === "loading" ? "Loading items…" :
           status === "error"   ? "Search unavailable" :
-          "Search items..."
+          large ? "Search any item, e.g. Tritanium or Rorqual" : "Search items"
         }
-        disabled={status !== "ready"}
+        disabled={status === "error"} // typing while the index loads is fine: results appear once it's in
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        onFocus={() => results.length > 0 && setOpen(true)}
-        style={{ fontSize: "0.75rem" }}
+        onFocus={() => { setWanted(true); if (results.length > 0) setOpen(true); }}
         autoComplete="off"
       />
       {status === "loading" && (
         <span
-          className="spinner-border spinner-border-sm"
-          style={{ position: "absolute", right: 8, top: 7, width: 12, height: 12, color: "var(--market-text-dim)" }}
+          className="spinner-border spinner-border-sm market-search-spinner"
+          aria-hidden="true"
         />
       )}
       {open && (
-        <ul className="market-search-dropdown">
-          {results.map((item) => (
+        <ul className="market-search-dropdown" id="market-search-results" role="listbox">
+          {results.map((item, i) => (
             <li
               key={item.typeId}
-              className="market-search-option"
+              id={`market-search-${item.typeId}`}
+              role="option"
+              aria-selected={i === active}
+              className={`market-search-option ${i === active ? "active" : ""}`}
               onMouseDown={() => handleSelect(item)}
+              onMouseEnter={() => setActive(i)}
             >
               <img
                 src={typeIconUrl(item.typeId, item.name)}

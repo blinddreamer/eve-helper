@@ -8,7 +8,8 @@ import Animated from "../Animated";
 import { publicApi } from "../../utils/axios";
 import { parseAppraisal } from "../../utils/parseAppraisal.mjs";
 
-function AppraisalHome() {
+// initialAppraisal: already fetched by the /appraisal/[uuid] server page, so the browser doesn't fetch it again
+function AppraisalHome({ initialAppraisal }) {
   const [onStart, setOnStart] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [system, setSystem] = useState("");
@@ -48,21 +49,25 @@ function AppraisalHome() {
       setEditMode(true);
       return;
     }
+    const showAppraisal = (data) => {
+      setEditMode(false);
+      setAppraisal(data);
+      setMarket(data.market);
+      setPricePercentage(data.pricePercentage);
+      setComment(data.comment);
+      setTransactionType(data.transactionType);
+      setAppraisalData(data.appraisalResult.appraisals.filter(app => app != null).map(app=> app.item + "  " + app.quantity).join("\n"));
+      setLoadedApp(true);
+      setIsLoading(false);
+    };
+    if (initialAppraisal) {
+      showAppraisal(initialAppraisal);
+      return;
+    }
     const fetchAppraisal = async () => {
       try {
         const response = await publicApi.get(`appraisal/${uuid}`);
-        if (response.status === 200) {
-          setEditMode(false);
-          setAppraisal(response.data);
-          setMarket(response.data.market);
-          setPricePercentage(response.data.pricePercentage);
-          setComment(response.data.comment);
-          setTransactionType(response.data.transactionType);
-          setAppraisalData(response.data.appraisalResult.appraisals.filter(app => app != null).map(app=> app.item + "  " + app.quantity).join("\n"));
-          setEditMode(false);
-          setLoadedApp(true);
-          setIsLoading(false);
-        }
+        if (response.status === 200) showAppraisal(response.data);
       } catch (error) {
         console.error("Error fetching appraisal:", error);
         setErrorMessage("Could not load appraisal — it may have expired or the server is unavailable.");
@@ -71,7 +76,7 @@ function AppraisalHome() {
     };
 
     fetchAppraisal();
-  }, [uuid, loadedApp]);
+  }, [uuid, loadedApp, initialAppraisal]);
 
   // Fetch stations & systems on first load
   useEffect(() => {
@@ -116,17 +121,6 @@ function AppraisalHome() {
     updateStorage("transactionType", transactionType);
     updateStorage("appraisalComment", comment);
     updateStorage("system", system);
-  }
-
-  function getMarketName(marketId) {
-    const marketMap = {
-        "10000002_60003760": "Jita",
-        "10000043_60008494": "Amarr", // Fixed spelling
-        "10000030_60004588": "Rens",
-        "10000032_60011866": "Dodixie",
-        "10000042_60005686": "Hek"
-    };
-    return marketMap[marketId] || "Unknown Market";
   }
 
   async function loadReprocess(efficiency = 0.875) {
@@ -193,7 +187,7 @@ function AppraisalHome() {
   return (
     <>
   
-      <div id="animateddiv">
+      <div className="container appraisal">
         <Animated>
           <AppraisalForm
             isLoading={isLoading}
@@ -222,7 +216,6 @@ function AppraisalHome() {
               uuid={uuid}
               handleCopy={handleCopy}
               pricePercentage={pricePercentage}
-              getMarketName={getMarketName}
               reprocessData={reprocessData}
               reprocessLoading={reprocessLoading}
               loadReprocess={loadReprocess}

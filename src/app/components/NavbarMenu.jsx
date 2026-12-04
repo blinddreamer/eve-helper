@@ -1,66 +1,60 @@
 "use client";
-import React from "react";
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Navbar from "react-bootstrap/Navbar";
 import Container from "react-bootstrap/Container";
 import Nav from "react-bootstrap/Nav";
-import NavbarToggle from "react-bootstrap/NavbarToggle";
-import NavbarCollapse from "react-bootstrap/NavbarCollapse";
-import NavbarBrand from "react-bootstrap/NavbarBrand";
 import DarkModeToggle from "./DarkModeToggle";
-import Login from "./Auth/Login";
+// import Login from "./Auth/Login"; // EVE SSO login, disabled for now
+
+const LINKS = [
+  { href: "/market", label: "Market" },
+  { href: "/calculator", label: "Industry" },
+  { href: "/appraisal", label: "Appraisal" },
+  { href: "/picalculator", label: "PI Calculator" },
+];
 
 function NavbarMenu() {
-  const [user, setUser] = useState(null);
+  const pathname = usePathname();
+  const [expanded, setExpanded] = useState(false);
+  const [user] = useState(null); // set by <Login> once it's re-enabled
+  const links = user ? [...LINKS, { href: "/dashboard", label: "Dashboard" }] : LINKS;
+
   return (
-    <>
-      <Navbar expand="lg" className="bg-body-tertiary navbar-custom">
-        <Container>
-          <NavbarBrand className="brand">
-            <Link href="/" className="brand">
-              EVE Helper
-            </Link>
-          </NavbarBrand>
+    <Navbar expand="md" className="site-nav" expanded={expanded} onToggle={setExpanded}>
+      <Container>
+        <Link href="/" className="site-nav-brand" onClick={() => setExpanded(false)}>
+          EVE Helper
+        </Link>
 
-          <NavbarToggle aria-controls="basic-navbar-nav" />
+        <Navbar.Toggle aria-controls="site-nav-links" />
 
-          <NavbarCollapse id="basic-navbar-nav">
-            <Nav className="me-auto">
-              <Link href="/" className="nav-item">
-                Home
-              </Link>
-              <Link href="/market" className="nav-item">
-                Market
-              </Link>
-              <Link href="/calculator" className="nav-item">
-                Calculator
-              </Link>
-              <Link href="/appraisal" className="nav-item">
-                Appraisal
-              </Link>
-              <Link href="/picalculator" className="nav-item">
-                Picalculator
-              </Link>
-              {user && (
-                <Link href="/dashboard" className="nav-item">
-                  Dashboard
-                </Link>
-              )}
-            </Nav>
+        <Navbar.Collapse id="site-nav-links">
+          <Nav as="ul" className="me-auto site-nav-links">
+            {links.map(({ href, label }) => {
+              const active = pathname === href || pathname.startsWith(href + "/");
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    className={active ? "active" : undefined}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setExpanded(false)}
+                  >
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </Nav>
 
-            {/* <Nav className="auth-info">
-              <Login user={user} setUser={setUser} />
-            </Nav> */}
+          {/* <Login user={user} setUser={setUser} /> */}
 
-            <Nav className="ms-auto align-items-center">
-              <DarkModeToggle />
-            </Nav>
-          </NavbarCollapse>
-        </Container>
-      </Navbar>
-
-    </>
+          <DarkModeToggle />
+        </Navbar.Collapse>
+      </Container>
+    </Navbar>
   );
 }
 

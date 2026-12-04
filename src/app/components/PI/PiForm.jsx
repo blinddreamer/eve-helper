@@ -23,17 +23,17 @@ function PiForm(props) {
   }
 
   return (
-    <div id="piForm">
-      <Form>
-        <Form.Group id="endMat" controlId="end-material">
-          <Form.Label>End Material</Form.Label>
+    <div>
+      <Form className="calc-form">
+        <Form.Group className="calc-form-group" controlId="end-material">
+          <Form.Label>End product</Form.Label>
           <Form.Select
             key="material-select"
             aria-label="Select PI Material"
             onChange={endMatHandler}
             value={props.selectedItem || ""}
           >
-            <option value="">Select Material...</option>
+            <option value="">Choose a commodity…</option>
             {props.piList
               .filter((pi) => pi.type > 1)
               .map((pi, index) => {
@@ -45,7 +45,7 @@ function PiForm(props) {
               })}
           </Form.Select>
         </Form.Group>
-        <Form.Group id="vol" controlId="volume">
+        <Form.Group className="calc-form-group" controlId="volume">
           <Form.Label>Units</Form.Label>
           <Form.Control
             type="number"
@@ -56,8 +56,8 @@ function PiForm(props) {
             value={props.volume || ""}
           />
         </Form.Group>
-        <Form.Group id="facBasic" controlId="factory-basic">
-          <Form.Label>Basic Factory</Form.Label>
+        <Form.Group className="calc-form-group" controlId="factory-basic">
+          <Form.Label>Basic factories</Form.Label>
           <Form.Control
             type="number"
             onChange={basicFacHandler}
@@ -67,8 +67,8 @@ function PiForm(props) {
             value={props.basicFactory || ""}
           />
         </Form.Group>
-        <Form.Group id="facAdv" controlId="factory-adv">
-          <Form.Label>Advanced Factory</Form.Label>
+        <Form.Group className="calc-form-group" controlId="factory-adv">
+          <Form.Label>Advanced factories</Form.Label>
           <Form.Control
             type="number"
             onChange={advFacHandler}
@@ -78,8 +78,8 @@ function PiForm(props) {
             value={props.advancedFactory || ""}
           />
         </Form.Group>
-        <Form.Group id="facSpec" controlId="factory-spc">
-          <Form.Label>High-Tech Factory</Form.Label>
+        <Form.Group className="calc-form-group" controlId="factory-spc">
+          <Form.Label>High-tech factories</Form.Label>
           <Form.Control
             onChange={specFacHandler}
             type="number"

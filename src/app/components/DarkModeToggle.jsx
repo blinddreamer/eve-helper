@@ -1,41 +1,36 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Button } from "react-bootstrap";
 import { PiSunDimLight, PiMoon } from "react-icons/pi";
 
+const THEME_COLOR = { dark: "#161c23", light: "#f3f5f7" };
+
 export default function DarkModeToggle() {
-  const [darkMode, setDarkMode] = useState(null); // Prevent hydration mismatch
+  const [darkMode, setDarkMode] = useState(null); // unknown until mounted: the server can't read localStorage
 
   useEffect(() => {
-    const storedDarkMode = JSON.parse(localStorage.getItem("darkMode"));
-    setDarkMode(storedDarkMode ?? true); // Load theme on mount
+    setDarkMode(JSON.parse(localStorage.getItem("darkMode")) ?? true);
   }, []);
 
   useEffect(() => {
-    if (darkMode !== null) {
-      document.documentElement.setAttribute(
-        "data-bs-theme",
-        darkMode ? "dark" : "light"
-      );
-      localStorage.setItem("darkMode", JSON.stringify(darkMode));
-      // keep the phone status bar matching the page
-      document
-        .querySelector('meta[name="theme-color"]')
-        ?.setAttribute("content", darkMode ? "#1E1E1E" : "#ffffff");
-    }
+    if (darkMode === null) return;
+    const theme = darkMode ? "dark" : "light";
+    document.documentElement.setAttribute("data-bs-theme", theme);
+    localStorage.setItem("darkMode", JSON.stringify(darkMode));
+    // keep the phone status bar matching the page
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLOR[theme]);
   }, [darkMode]);
 
-  if (darkMode === null) return null; // Prevent flicker during hydration
-
+  // Same-size button before mount, so the navbar doesn't shift when the icon appears
   return (
-    <Button
-      variant="secondary"
+    <button
+      type="button"
+      className="theme-toggle"
       onClick={() => setDarkMode((prev) => !prev)}
-      className="d-flex align-items-center justify-content-center rounded-circle"
-      style={{ width: "3rem", height: "3rem", padding: 0 }}
-      aria-label="Toggle Dark Mode"
+      disabled={darkMode === null}
+      aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"}
+      title={darkMode ? "Light theme" : "Dark theme"}
     >
-      {darkMode ? <PiSunDimLight size={24} /> : <PiMoon size={24} />}
-    </Button>
+      {darkMode === null ? null : darkMode ? <PiSunDimLight size={20} /> : <PiMoon size={20} />}
+    </button>
   );
 }

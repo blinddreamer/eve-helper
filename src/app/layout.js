@@ -1,24 +1,19 @@
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
+import { Barlow, Barlow_Semi_Condensed } from "next/font/google";
+// Bootstrap first so the site styles override it at equal specificity
 import "bootstrap/dist/css/bootstrap.min.css";
+import "./globals.css";
 import NavbarMenu from "./components/NavbarMenu";
 import Footer from "./components/Footer";
 import Video from "./components/Video";
 import CookieBanner from "./components/CookieBanner";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// Barlow: plain, industrial, with tabular figures for price columns. The semi-condensed cut sets headings.
+const barlow = Barlow({ variable: "--font-body", subsets: ["latin"], weight: ["400", "500", "600"] });
+const barlowCondensed = Barlow_Semi_Condensed({ variable: "--font-display", subsets: ["latin"], weight: ["500", "600"] });
 
 // Status bar / browser chrome color. Dark is the site default; DarkModeToggle keeps it in sync.
 export const viewport = {
-  themeColor: "#1E1E1E",
+  themeColor: "#161c23",
 };
 
 export const metadata = {
@@ -27,6 +22,8 @@ export const metadata = {
   title: "EVE Helper - Industry Calculator/Appraisal for EVE Online",
   description:
     "EVE Helper is an industrial calculator for EVE Online, helping with market appraisals, production costs, and profit calculations.",
+  // fallback for pages without pageMeta (dashboard, 404)
+  openGraph: { siteName: "EVE Helper", images: ["/social-preview.jpg"] },
 };
 
 export default function RootLayout({ children }) {
@@ -52,24 +49,6 @@ export default function RootLayout({ children }) {
         />
         <link rel="icon" sizes="192x192" href="/android-chrome-192x192.png" />
         <link rel="icon" sizes="512x512" href="/android-chrome-512x512.png" />
-        <meta name="msapplication-TileColor" content="#ffffff" />
-        <meta name="msapplication-TileImage" content="/mstile-150x150.png" />
-        <meta
-          property="og:image"
-          content="https://eve-helper.com/social-preview.jpg"
-        />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta
-          property="og:image:alt"
-          content="EVE Helper - Industrial Calculator for EVE Online"
-        />
-        <meta property="og:site_name" content="EVE Helper" />
-        <meta property="og:locale" content="en_US" />
-        <meta
-          name="twitter:image"
-          content="https://eve-helper.com/social-preview.jpg"
-        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -78,7 +57,7 @@ export default function RootLayout({ children }) {
                   const storedDarkMode = JSON.parse(localStorage.getItem("darkMode"));
                   const isDark = storedDarkMode ?? true;
                   document.documentElement.setAttribute("data-bs-theme", isDark ? "dark" : "light");
-                  if (!isDark) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#ffffff");
+                  if (!isDark) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#f3f5f7");
                 } catch (e) {}
               })();
             `,
@@ -87,7 +66,7 @@ export default function RootLayout({ children }) {
 
         {/* Statcounter analytics loads from CookieBanner, only after consent */}
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body className={`${barlow.variable} ${barlowCondensed.variable}`}>
         <div id="root">
           <div id="HukuBartopolos">
             <Video />

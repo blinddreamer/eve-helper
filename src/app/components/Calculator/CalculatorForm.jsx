@@ -1,5 +1,4 @@
 import { Form, Button, Spinner } from "react-bootstrap";
-import "bootstrap/dist/css/bootstrap.min.css";
 import "react-bootstrap-typeahead/css/Typeahead.css";
 import "react-bootstrap-typeahead/css/Typeahead.bs5.css";
 import { Typeahead } from "react-bootstrap-typeahead";
@@ -9,29 +8,20 @@ import ShortForm from "./ShortForm";
 function CalculatorForm(props) {
   const [system, setSystem] = useState("");
   const [blueprint, setBlueprint] = useState("");
+  const [fields, setFields] = useState({
+    runs: "", blueprintMe: "", building: "0", buildingRig: "0", facilityTax: "", count: "",
+    regionId: "10000002_60003760",
+  });
+  const field = (name) => ({
+    value: fields[name],
+    onChange: (e) => setFields((f) => ({ ...f, [name]: e.target.value })),
+  });
   const blueprintRef = useRef(null);
   const systemRef = useRef(null);
 
   function sendData() {
     if (!blueprint) return;
-    let building     = document.getElementById("building").value;
-    let runs         = document.getElementById("quantity").value;
-    let buildingRig  = document.getElementById("buildingRig").value;
-    let blueprintMe  = document.getElementById("blueprintMe").value;
-    let facilityTax  = document.getElementById("facility").value;
-    let count        = document.getElementById("blueprintCount").value;
-    let regionId     = document.getElementById("marketRegion").value;
-    props.setFormData({
-      blueprintName: blueprint,
-      runs,
-      blueprintMe,
-      buildingRig,
-      building,
-      system,
-      facilityTax,
-      count,
-      regionId,
-    });
+    props.setFormData({ ...fields, blueprintName: blueprint, system });
     props.setIsClicked(true);
   }
 
@@ -57,11 +47,11 @@ function CalculatorForm(props) {
         <div className="calc-form-row">
           <Form.Group className="calc-form-group" controlId="quantity">
             <Form.Label>Runs</Form.Label>
-            <Form.Control type="number" min={1} placeholder="1" />
+            <Form.Control type="number" min={1} placeholder="1" {...field("runs")} />
           </Form.Group>
           <Form.Group className="calc-form-group" controlId="blueprintMe">
             <Form.Label>Blueprint ME %</Form.Label>
-            <Form.Control type="number" min={0} max={10} placeholder="0" />
+            <Form.Control type="number" min={0} max={10} placeholder="0" {...field("blueprintMe")} />
           </Form.Group>
         </div>
 
@@ -69,8 +59,8 @@ function CalculatorForm(props) {
         <div className="calc-form-row">
           <Form.Group className="calc-form-group" controlId="building">
             <Form.Label>Structure</Form.Label>
-            <Form.Select defaultValue="0">
-              <option value={0}>— select —</option>
+            <Form.Select {...field("building")}>
+              <option value="0">— select —</option>
               {(!blueprint || props.bpDetails.some((bp) => bp.blueprint === blueprint && bp.activity !== 11)) && <option value="1">Raitaru</option>}
               {(!blueprint || props.bpDetails.some((bp) => bp.blueprint === blueprint && bp.activity !== 11)) && <option value="2">Azbel</option>}
               {(!blueprint || props.bpDetails.some((bp) => bp.blueprint === blueprint && bp.activity !== 11)) && <option value="3">Sotiyo</option>}
@@ -79,9 +69,9 @@ function CalculatorForm(props) {
             </Form.Select>
           </Form.Group>
           <Form.Group className="calc-form-group" controlId="buildingRig">
-            <Form.Label>Structure Rig</Form.Label>
-            <Form.Select defaultValue="0">
-              <option value={0}>— none —</option>
+            <Form.Label>Structure rig</Form.Label>
+            <Form.Select {...field("buildingRig")}>
+              <option value="0">— none —</option>
               <option value="1">T1</option>
               <option value="2">T2</option>
             </Form.Select>
@@ -105,20 +95,19 @@ function CalculatorForm(props) {
         {/* Facility Tax + Job Count side by side */}
         <div className="calc-form-row">
           <Form.Group className="calc-form-group" controlId="facility">
-            <Form.Label>Facility Tax %</Form.Label>
-            <Form.Control type="number" min={0} step="0.1" placeholder="0.0" />
+            <Form.Label>Facility tax %</Form.Label>
+            <Form.Control type="number" min={0} step="0.1" placeholder="0.0" {...field("facilityTax")} />
           </Form.Group>
           <Form.Group className="calc-form-group" controlId="blueprintCount">
-            <Form.Label>Job Count</Form.Label>
-            <Form.Control type="number" min={1} placeholder="1" />
+            <Form.Label>Job count</Form.Label>
+            <Form.Control type="number" min={1} placeholder="1" {...field("count")} />
           </Form.Group>
         </div>
 
         {/* Market Region */}
         <Form.Group className="calc-form-group" controlId="marketRegion">
-          <Form.Label>Buy Materials From</Form.Label>
-          {/* key: remount once stations load so the Jita default applies (defaultValue only works on first render) */}
-          <Form.Select key={props.stations.length} defaultValue="10000002_60003760">
+          <Form.Label>Buy materials from</Form.Label>
+          <Form.Select {...field("regionId")}>
             {props.stations.map((station, index) => (
               <option
                 key={index}
@@ -156,7 +145,7 @@ function CalculatorForm(props) {
           />
         )}
 
-      <Button className="w-100 mt-3" variant="secondary" onClick={sendData}>
+      <Button className="w-100 mt-3" variant="primary" onClick={sendData} disabled={props.isLoading}>
         {props.isLoading ? (
           <>
             <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />{" "}

@@ -2,13 +2,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { FaFolder, FaFolderOpen } from "react-icons/fa";
 import { publicApi } from "../../utils/axios";
-const IMGS    = "https://images.evetech.net";
-
-function typeIconEndpoint(name) {
-  if (name && name.endsWith(" Blueprint Copy")) return "bpc";
-  if (name && name.endsWith(" Blueprint")) return "bp";
-  return "icon";
-}
+import { typeIconUrl } from "../../utils/eve";
 
 function GroupIcon({ expanded }) {
   return expanded
@@ -19,7 +13,7 @@ function GroupIcon({ expanded }) {
 function TypeIcon({ typeId, name }) {
   return (
     <img
-      src={`${IMGS}/types/${typeId}/${typeIconEndpoint(name)}?size=32`}
+      src={typeIconUrl(typeId, name)}
       alt=""
       width={16}
       height={16}
@@ -37,8 +31,10 @@ function GroupNode({ group, childrenByParent, typesByGroup, loadingTypes, expand
 
   return (
     <div>
-      <div
+      <button
+        type="button"
         className={depth === 0 ? "market-tree-category" : "market-tree-group"}
+        aria-expanded={isExpanded}
         onClick={() => onToggle(group)}
       >
         <GroupIcon expanded={isExpanded} />
@@ -46,7 +42,7 @@ function GroupNode({ group, childrenByParent, typesByGroup, loadingTypes, expand
         {loadingTypes.has(group.marketGroupId) && (
           <span className="spinner-border spinner-border-sm ms-1" style={{ width: 10, height: 10 }} />
         )}
-      </div>
+      </button>
 
       {isExpanded && (
         <div className="market-tree-groups">
@@ -69,14 +65,21 @@ function GroupNode({ group, childrenByParent, typesByGroup, loadingTypes, expand
             <div className="market-tree-types">
               {types.length === 0 && <div className="market-tree-type text-muted">No items</div>}
               {types.map((type) => (
-                <div
+                <a
                   key={type.typeId}
+                  href={`/market/${type.typeId}`}
                   className={`market-tree-type ${selectedTypeId === type.typeId ? "active" : ""}`}
-                  onClick={() => onTypeSelect(type)}
+                  aria-current={selectedTypeId === type.typeId ? "page" : undefined}
+                  onClick={(e) => {
+                    // plain click swaps the item in place; ctrl/middle click still opens the item page
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onTypeSelect(type);
+                  }}
                 >
                   <TypeIcon typeId={type.typeId} name={type.name} />
                   <span className="market-tree-label" title={type.name}>{type.name}</span>
-                </div>
+                </a>
               ))}
             </div>
           )}

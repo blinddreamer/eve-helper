@@ -27,7 +27,7 @@ function AppraisalForm(props) {
       )}
       <div className="appr-settings-grid">
         <Form.Group className="calc-form-group" controlId="marketRegion">
-          <Form.Label>Market Region</Form.Label>
+          <Form.Label>Market</Form.Label>
           <Form.Select value={props.market} onChange={(e) => props.setMarket(e.target.value)}>
             {props.stations.map((station, index) => (
               <option key={index} value={station.regionId + "_" + station.stationId}>
@@ -38,7 +38,7 @@ function AppraisalForm(props) {
         </Form.Group>
 
         <Form.Group className="calc-form-group" controlId="orderType">
-          <Form.Label>Order Type</Form.Label>
+          <Form.Label>Price type</Form.Label>
           <Form.Select value={props.transactionType} onChange={(e) => props.setTransactionType(e.target.value)}>
             <option value="BUY">Buy</option>
             <option value="SELL">Sell</option>
@@ -55,7 +55,7 @@ function AppraisalForm(props) {
         </Form.Group>
 
         <Form.Group className="calc-form-group" controlId="systemName">
-          <Form.Label>Item Location</Form.Label>
+          <Form.Label>Item location</Form.Label>
           <Typeahead
             ref={typeaheadRef}
             clearButton

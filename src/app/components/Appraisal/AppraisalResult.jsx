@@ -5,6 +5,7 @@ import { Clipboard } from "react-bootstrap-icons";
 import AppraisalReprocess from "./AppraisalReprocess";
 import AppraisalCompress from "./AppraisalCompress";
 import { formatCompact, formatIsk, formatNumber } from "../../utils/format";
+import { hubName } from "../../utils/eve";
 
 const TABS = ["Appraisal", "Reprocess", "Compress"];
 
@@ -31,7 +32,7 @@ function AppraisalResult(props) {
       {/* Header: meta info + copy button */}
       <div className="appr-result-header">
         <span className="appr-result-meta">
-          {props.appraisal.pricePercentage}% &middot; {props.getMarketName(props.appraisal.market)} &middot; {props.appraisal.transactionType}
+          {props.appraisal.pricePercentage}% &middot; {hubName(props.appraisal.market)} &middot; {props.appraisal.transactionType}
           {props.appraisal.system ? ` · ${props.appraisal.system}` : ""}
         </span>
         <Button variant="secondary" size="sm" disabled={!props.uuid} onClick={props.handleCopy}>

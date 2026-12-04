@@ -13,7 +13,13 @@ export default function PiCalculator() {
   return (
     <>
       <JsonLd data={appJsonLd({ path, name: "EVE Online PI Calculator", description })} />
-      <Picalculator />
+      <header className="container tool-header">
+        <h1>EVE Online PI Calculator</h1>
+        <p>Plan Planetary Interaction chains from P0 resources up to P4 commodities.</p>
+      </header>
+      <div className="container">
+        <Picalculator />
+      </div>
       <ToolCopy
         heading="Planning Planetary Interaction"
         intro={[

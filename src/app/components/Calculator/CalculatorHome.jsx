@@ -7,11 +7,9 @@ function CalculatorHome() {
   const [advancedMode, setAdvancedMode] = useState(false);
 
   return (
-      <div id="animateddiv">
-        <Animated>
+      <Animated>
         <Body advancedMode={advancedMode} setAdvancedMode={setAdvancedMode} />
-        </Animated>
-      </div>
+      </Animated>
 
   );
 }

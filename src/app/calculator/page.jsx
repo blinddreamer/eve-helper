@@ -13,7 +13,10 @@ export default function Calculator() {
   return (
     <>
       <JsonLd data={appJsonLd({ path, name: "EVE Online Industry Calculator", description })} />
-      <h1 className="tool-title">EVE Online Industry Calculator</h1>
+      <header className="container tool-header">
+        <h1>EVE Online Industry Calculator</h1>
+        <p>Materials, job costs and profit for any blueprint or reaction.</p>
+      </header>
       <CalculatorHome />
       <ToolCopy
         heading="What the industry calculator does"

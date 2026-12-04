@@ -13,7 +13,10 @@ export default function Appraisal() {
   return (
     <>
       <JsonLd data={appJsonLd({ path, name: "EVE Online Appraisal", description })} />
-      <h1 className="tool-title">EVE Online Appraisal</h1>
+      <header className="container tool-header">
+        <h1>EVE Online Appraisal</h1>
+        <p>Paste items from the game to price them at any trade hub.</p>
+      </header>
       <AppraisalHome />
       <ToolCopy
         heading="How the appraisal works"
