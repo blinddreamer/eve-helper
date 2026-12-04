@@ -49,29 +49,6 @@ body {
   transition: color 0.3s ease-in-out;
 }
 
-.cardh {
-  border: 0px !important;
-}
-
-#icons {
-  font-family: Roboto, sans-serif;
-  font-size: 16pt;
-  font-weight: 400;
-  color: var(--bs-border-color);
-  transition: color 150ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-#icons:hover {
-  color: var(--bs-btn-bg);
-}
-}
-
-#legal {
-  /*font-style: italic;*/
-  font-size: 8pt;
-}
-
 a:link,
 a:visited {
   text-decoration: none !important;
@@ -1596,4 +1573,73 @@ a.popular-item img {
   .about-page a:hover {
     text-decoration-color: currentColor;
   }
+}
+
+/* ── Footer ─────────────────────────────────────────── */
+
+.site-footer {
+  margin-top: 48px;
+  padding: 24px 15px 28px;
+  border-top: 1px solid var(--bs-border-color);
+  text-align: left;
+}
+
+.site-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  flex-wrap: wrap;
+}
+
+.site-footer-brand {
+  font-weight: 600;
+}
+
+.site-footer-tagline {
+  color: var(--bs-secondary-color);
+  font-size: 0.85rem;
+}
+
+.site-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 0.9rem;
+}
+
+.site-footer-links a,
+.site-footer-links a:visited {
+  color: var(--bs-secondary-color);
+  transition: color 150ms ease;
+}
+
+.site-footer-icons {
+  display: flex;
+  gap: 14px;
+  padding-left: 20px;
+  border-left: 1px solid var(--bs-border-color);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-footer-links a:hover {
+    color: var(--bs-body-color);
+  }
+}
+
+.site-footer-links a:focus-visible {
+  outline: 2px solid var(--bs-secondary-color);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.site-footer-legal {
+  max-width: 75ch;
+  margin: 20px 0 0;
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  opacity: 0.8;
 }
