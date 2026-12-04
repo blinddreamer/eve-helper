@@ -1,34 +1,17 @@
-// pages/index.js
-
 import Homepage from "./components/Homepage";
 
-export async function generateMetadata({ params }) {
-  // Set the default metadata with a placeholder.
-  let metadata = {
-    title: "Eve Helper - Industry Calculator/Appraisal", // Default title.
-    description:
-      "EVE Helper provides industrial calculation tools for EVE Online, including market appraisals and profit calculators.", // Default description.
-    alternates: { canonical: "/" },
-    openGraph: {
-      title: "EVE Helper - Industry Calculator/Appraisal", // Default OG title.
-      description:
-        "EVE Helper provides industrial calculation tools for EVE Online, including market appraisals and profit calculators.", // Default OG description.
-      url: "/",
-      type: "website",
-    },
-    twitter: {
-      title: "EVE Helper - Industry Calculator/Appraisal",
-      description: "EVE Helper provides industrial calculation tools for EVE Online, including market appraisals and profit calculators.",
-      card: "summary_large_image",
-      }
-  };
+const title = "EVE Online Industry Calculator & Appraisal Tools | EVE Helper";
+const description =
+  "Free EVE Online tools: blueprint and reaction profit calculator, loot appraisal, live market prices across trade hubs and a PI calculator.";
 
-  return metadata;
-}
+export const metadata = {
+  title,
+  description,
+  alternates: { canonical: "/" },
+  openGraph: { title, description, url: "/", type: "website" },
+  twitter: { title, description, card: "summary_large_image" },
+};
+
 export default function Home() {
-  return (
-    <>
-      <Homepage />
-    </>
-  );
+  return <Homepage />;
 }

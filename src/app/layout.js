@@ -68,7 +68,7 @@ export default function RootLayout({ children }) {
         <meta property="og:locale" content="en_US" />
         <meta
           name="twitter:image"
-          content="https://eve-helper.com/social-preview.png"
+          content="https://eve-helper.com/social-preview.jpg"
         />
         <meta
           name="keywords"

@@ -121,7 +121,7 @@ export default function Picalculator() {
 
   return (
     <div id="pi-diagram">
-      <h2>PI CALCULATOR</h2>
+      <h1 className="h2">PI CALCULATOR</h1>
       <div id="picalculator">
         <h2 id="diagram-label"></h2>
         <div id="picalculatorleft">

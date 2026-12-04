@@ -1,38 +1,22 @@
-// pages/index.js
 import CalculatorHome from "../components/Calculator/CalculatorHome";
 
-export async function generateMetadata({ params }) {
- 
-  
-    // Set the default metadata with a placeholder.
-    let metadata = {
-      title: "Eve Helper - Industry Calculator", // Default title.
-      description: "EVE Helper provides industrial calculation tools for EVE Online, including market appraisals and profit calculators.", // Default description.
-      alternates: { canonical: "/calculator" },
-      openGraph: {
-        title: "Industry Calculator - EVE Helper", // Default OG title.
-        description: "Industry Calculator - EVE Helper", // Default OG description.
-        url: "/calculator",
-        type: "website",
-      },
-      twitter: {
-        title: "Eve Helper - Industry Calculator",
-        description: "EVE Helper provides industrial calculation tools for EVE Online, including market appraisals and profit calculators.",
-        card: "summary_large_image",
-        }
-    };
-  
-  
-    return metadata;
-  }
+const title = "EVE Online Industry & Blueprint Calculator | EVE Helper";
+const description =
+  "Calculate materials, job install costs and profit for any EVE Online blueprint or reaction, including every sub-component in the build chain.";
 
+export const metadata = {
+  title,
+  description,
+  alternates: { canonical: "/calculator" },
+  openGraph: { title, description, url: "/calculator", type: "website" },
+  twitter: { title, description, card: "summary_large_image" },
+};
 
 export default function Calculator() {
   return (
     <>
-   
+      <h1 className="visually-hidden">EVE Online Industry Calculator</h1>
       <CalculatorHome />
-     
     </>
   );
 }

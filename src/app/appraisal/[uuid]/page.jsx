@@ -44,9 +44,12 @@ function formatPrice(price) {
 }
 
   // Set the default metadata with a placeholder.
+  // Shared appraisals are thin user-generated pages: keep them out of the index, still follow links.
+  const robots = { index: false, follow: true };
   let metadata = {
     title: "Appraisal - EVE Helper", // Default title.
     description: "Check out this appraisal!", // Default description.
+    robots,
     // openGraph: {
     //   title: "Appraisal - EVE Helper", // Default OG title.
     //   description: "Check out this appraisal!", // Default OG description.
@@ -69,11 +72,12 @@ function formatPrice(price) {
             ? formatPrice(appraisal.appraisalResult?.estimateTotalSell)
             : formatPrice(appraisal.appraisalResult?.estimateTotalBuy)} ISK${appraisal.system ? ` @ ${appraisal.system}` : ""}`;
       const description = appraisal.appraisalResult?.appraisals
-      ?.map(res => `${res.item}: ${appraisal.transactionType === "SPLIT" ? formatPrice(res.splitPrice) : appraisal.transactionType === "BUY" ? formatPrice(res.buyOrderPrice) : formatPrice(res.sellOrderPrice)} &#xD;&#xA;`)
-      ?.join("") ||  "No items available"; // Avoids potential undefined issues
+      ?.map(res => `${res.item}: ${appraisal.transactionType === "SPLIT" ? formatPrice(res.splitPrice) : appraisal.transactionType === "BUY" ? formatPrice(res.buyOrderPrice) : formatPrice(res.sellOrderPrice)}`)
+      ?.join(", ") ||  "No items available"; // Avoids potential undefined issues
     
     metadata = {
       title: title, // Dynamic title
+      robots,
       alternates: { canonical: `/appraisal/${uuid}` },
       description: description, // Dynamic description
       openGraph: {

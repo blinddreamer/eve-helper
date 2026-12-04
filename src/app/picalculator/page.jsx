@@ -1,30 +1,17 @@
 import Picalculator from "../components/PI/Picalculator";
 
-export async function generateMetadata() {
-  return {
-    title: "Eve Helper - PI Calculator",
-    description: "Planetary Interaction production chains and profits for EVE Online.",
-    alternates: { canonical: "/picalculator" },
-    openGraph: {
-      title: "PI Calculator - EVE Helper",
-      description: "Planetary Interaction production chains and profits for EVE Online.",
-      url: "/picalculator",
-      type: "website",
-    },
-    twitter: {
-      title: "Eve Helper - PI Calculator",
-      description: "Planetary Interaction production chains and profits for EVE Online.",
-      card: "summary_large_image",
-    },
-  };
-}
+const title = "EVE Online PI Calculator – Planetary Interaction | EVE Helper";
+const description =
+  "Plan EVE Online Planetary Interaction production chains from P0 raw materials up to P4 advanced commodities, with factory counts and volumes.";
 
-  export default function Calculator() {
-    return (
-      <>
-     
-        <Picalculator />
-       
-      </>
-    );
-  }
+export const metadata = {
+  title,
+  description,
+  alternates: { canonical: "/picalculator" },
+  openGraph: { title, description, url: "/picalculator", type: "website" },
+  twitter: { title, description, card: "summary_large_image" },
+};
+
+export default function PiCalculator() {
+  return <Picalculator />;
+}
