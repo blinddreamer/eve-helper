@@ -56,17 +56,6 @@ public class EveImageService {
     }
 
     /**
-     * Generates a character portrait URL.
-     *
-     * @param characterId The character ID
-     * @param size The desired image size (32, 64, 128, 256, 512)
-     * @return Full URL to the character portrait
-     */
-    public String generateCharacterPortrait(Integer characterId, Integer size) {
-        return String.format("%s/characters/%d/portrait?size=%d", baseImageUrl, characterId, size);
-    }
-
-    /**
      * Generates a corporation logo URL.
      *
      * @param corporationId The corporation ID

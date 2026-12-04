@@ -6,7 +6,6 @@ import com.example.pandatribe.repositories.interfaces.AppraisalDataRepository;
 import com.example.pandatribe.repositories.interfaces.BlueprintDataRepository;
 import com.example.pandatribe.repositories.interfaces.MarketOrderRepository;
 import com.example.pandatribe.sdeupdater.JsonSdeVersionChecker;
-import com.example.pandatribe.services.authentication.SessionService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -32,14 +31,12 @@ public class ScheduledJobsService {
     private final BlueprintDataRepository blueprintDataRepository;
     private final MarketOrderRepository marketOrderRepository;
     private final JsonSdeVersionChecker jsonSdeVersionChecker;
-    private final SessionService sessionService;
 
     @Scheduled(cron = RUN_EVERY_SUNDAY_AT_4_AM, zone = "UTC")
     public void runWeeklyTask(){
         scheduledRemoveAppraisals();
         scheduledRemoveBlueprintData();
         scheduledRemoveStaleMarketOrders();
-        log.info("Removed {} expired login sessions", sessionService.deleteExpired());
     }
 
     private void scheduledRemoveBlueprintData(){

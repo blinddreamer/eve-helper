@@ -48,7 +48,6 @@ public class OpenApiConfig {
                     - **Appraisals**: Item value calculations
                     - **Planetary Interaction**: PI schematic calculations
                     - **Universe**: System, region, and station information
-                    - **Authentication**: EVE Online OAuth2 integration
 
                     ## Features
                     - Industry tax calculations
