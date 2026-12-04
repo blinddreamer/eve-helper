@@ -643,7 +643,13 @@ p.empty-state-title {
   padding: 7px 12px;
 }
 
-.home-hero-search .market-search-spinner {
+.home-hero-search .market-history-note {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: var(--eh-muted);
+}
+
+.market-search-spinner {
   top: 18px;
   right: 16px;
 }
@@ -1598,6 +1604,12 @@ a.popular-item img {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.market-history-note {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: var(--eh-muted);
 }
 
 .market-search-spinner {

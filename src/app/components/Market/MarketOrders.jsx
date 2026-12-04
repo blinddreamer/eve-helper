@@ -137,6 +137,14 @@ function MarketOrders({ regions, regionData, expandedRegion, onRegionExpand, his
             </div>
           )}
           {!historyLoading && <MarketHistory history={history} />}
+          {(() => {
+            const r = regions.find((x) => x.id === expandedRegion);
+            return r && (
+              <p className="market-history-note">
+                Price history is for the whole region ({r.region}). Orders are at {r.full} only.
+              </p>
+            );
+          })()}
 
           {/* Buy / Sell tables */}
           <div className="market-order-tables mt-3">

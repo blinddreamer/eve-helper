@@ -14,11 +14,11 @@ const ESI     = "https://esi.evetech.net/latest";
 // Prices are quoted at each hub's main station, as traders do: region-wide orders from outlying
 // stations make best buy exceed best sell. History is per region (that's all ESI has).
 export const REGIONS = [
-  { id: 10000002, station: 60003760, name: "Jita",    full: "Jita 4-4"     },
-  { id: 10000043, station: 60008494, name: "Amarr",   full: "Amarr 8"      },
-  { id: 10000030, station: 60004588, name: "Rens",    full: "Rens 6-8"     },
-  { id: 10000032, station: 60011866, name: "Dodixie", full: "Dodixie 9-20" },
-  { id: 10000042, station: 60005686, name: "Hek",     full: "Hek 8-12"     },
+  { id: 10000002, station: 60003760, name: "Jita",    full: "Jita 4-4",     region: "The Forge"   },
+  { id: 10000043, station: 60008494, name: "Amarr",   full: "Amarr 8",      region: "Domain"      },
+  { id: 10000030, station: 60004588, name: "Rens",    full: "Rens 6-8",     region: "Heimatar"    },
+  { id: 10000032, station: 60011866, name: "Dodixie", full: "Dodixie 9-20", region: "Sinq Laison" },
+  { id: 10000042, station: 60005686, name: "Hek",     full: "Hek 8-12",     region: "Metropolis"  },
 ];
 
 // initialItem/initialTypeInfo come from /market/[typeId], so the item is in the server HTML.
