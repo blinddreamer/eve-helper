@@ -1,38 +1,44 @@
 # EVE Helper Frontend
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+The [eve-helper.com](https://eve-helper.com) website: a [Next.js](https://nextjs.org) app (App Router,
+React 19, React Bootstrap) that talks to the [backend](../backend/) API.
 
-## Getting Started
+## Pages
 
-First, run the development server:
+| Route | What |
+|---|---|
+| `/calculator` | Manufacturing and reaction calculator: materials, job costs, profit |
+| `/picalculator` | Planetary interaction calculator |
+| `/market`, `/market/[typeId]` | Market browser, orders and price history per item |
+| `/appraisal`, `/appraisal/[uuid]` | Paste items to price them; saved appraisals get a shareable link |
+| `/about`, `/cookie-policy` | Info pages |
+
+## Development
+
+Needs Node 22 and the backend running on `http://localhost:8080`.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npm run dev        # http://localhost:3000
+npm run lint       # ESLint
+npm test           # unit tests (node --test)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Configuration
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+| Variable | What |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Backend API base URL, ending in `/api/v1/` |
+| `NEXT_PUBLIC_BASE_URL` | The site's own URL, used for canonical links and SEO metadata |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`.env` (committed) has local development values; put personal overrides in `.env.local` (ignored).
 
-## Learn More
+`NEXT_PUBLIC_*` values are inlined into the browser bundle at build time, so the Docker image bakes
+in the production values. Build with `--build-arg` to target another host.
 
-To learn more about Next.js, take a look at the following resources:
+## Docker
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+docker build -t eve-helper-frontend .
+docker run -p 3000:3000 eve-helper-frontend
+```
