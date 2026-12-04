@@ -1,0 +1,93 @@
+package com.example.pandatribe.controllers;
+
+
+import com.example.pandatribe.exceptions.InvalidRequestException;
+import com.example.pandatribe.logging.JsonLogger;
+import com.example.pandatribe.models.dbmodels.industry.BlueprintData;
+import com.example.pandatribe.models.requests.BlueprintRequest;
+import com.example.pandatribe.models.results.GetBlueprintsResult;
+import com.example.pandatribe.models.results.SystemName;
+import com.example.pandatribe.models.universe.Region;
+import com.example.pandatribe.models.universe.Station;
+import com.example.pandatribe.services.contracts.BlueprintService;
+import lombok.AllArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@AllArgsConstructor
+@RequestMapping("/api/v1/")
+public class EveBlueprintController {
+    private static final Logger LOGGER = LoggerFactory.getLogger(EveBlueprintController.class);
+    // Each entry can trigger a full sub-blueprint calculation
+    private static final int MAX_MASS_UPDATE = 200;
+    private final JsonLogger jsonLogger;
+    private final BlueprintService blueprintService;
+
+    @PostMapping("type")
+    public ResponseEntity<BlueprintData> getEveType(@RequestBody BlueprintRequest blueprintRequest){
+        LOGGER.info("REQUEST for blueprint: ");
+        jsonLogger.println(blueprintRequest);
+        BlueprintData blueprintDto = blueprintService.getInitialBlueprintData(blueprintRequest);
+        jsonLogger.println(blueprintDto);
+        return ResponseEntity.ok(blueprintDto);
+    }
+
+    @PostMapping("update-type")
+    public ResponseEntity<BlueprintData> updateSubMaterials(@RequestBody BlueprintRequest subMaterialsRequest){
+        LOGGER.info("REQUEST for submaterials: ");
+        jsonLogger.println(subMaterialsRequest);
+        BlueprintData blueprintDto = blueprintService.updateSubMaterials(subMaterialsRequest);
+        LOGGER.info("Submaterials request {} updated", subMaterialsRequest.getRequestId());
+        jsonLogger.println(blueprintDto);
+        return ResponseEntity.ok(blueprintDto);
+    }
+
+    @PostMapping("mass-update-type")
+    public ResponseEntity<BlueprintData> massUpdateSubMaterials(@RequestBody List<BlueprintRequest> subMaterialsRequest){
+        LOGGER.info("REQUEST for submaterials: ");
+        if(subMaterialsRequest == null || subMaterialsRequest.isEmpty()){
+            throw new InvalidRequestException("Request list cannot be null or empty");
+        }
+        if (subMaterialsRequest.size() > MAX_MASS_UPDATE) {
+            throw new InvalidRequestException("At most " + MAX_MASS_UPDATE + " materials can be updated at once");
+        }
+        jsonLogger.println(subMaterialsRequest);
+        BlueprintData blueprintDto = blueprintService.massUpdateMaterials(subMaterialsRequest);
+        LOGGER.info("Submaterials request {} updated", subMaterialsRequest.get(0).getRequestId());
+        jsonLogger.println(blueprintDto);
+        return ResponseEntity.ok(blueprintDto);
+    }
+
+    @GetMapping("systems")
+    public ResponseEntity<List<SystemName>> getEveSystems(){
+        LOGGER.debug("REQUEST for systems received");
+        return ResponseEntity.ok(blueprintService.getEveSystems());
+    }
+
+    @GetMapping("blueprints")
+    public ResponseEntity<GetBlueprintsResult> getEveBlueprints(){
+        LOGGER.debug("REQUEST for blueprints received");
+        return ResponseEntity.ok(blueprintService.getEveBlueprints());
+    }
+
+    @GetMapping("regions")
+    public ResponseEntity<List<Region>> getEveRegions(){
+        LOGGER.debug("REQUEST for regions received.");
+        return ResponseEntity.ok(blueprintService.getEveRegions());
+    }
+
+    @GetMapping("stations")
+    public ResponseEntity<List<Station>> getEveStations(){
+        LOGGER.debug("REQUEST for stations received.");
+        return ResponseEntity.ok(blueprintService.getEveStations());
+    }
+}
