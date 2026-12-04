@@ -31,7 +31,7 @@ const jsonLd = {
       url: BASE_URL,
       logo: `${BASE_URL}/android-chrome-512x512.png`,
       email: "contact@eve-helper.com",
-      sameAs: ["https://github.com/blinddreamer/eve-helper-frontend"],
+      sameAs: ["https://github.com/blinddreamer/eve-helper"],
     },
   ],
 };

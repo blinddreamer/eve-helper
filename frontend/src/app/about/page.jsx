@@ -27,7 +27,7 @@ export default function About() {
 
       <h2>Open source</h2>
       <p>
-        The code is public on <a href="https://github.com/blinddreamer/eve-helper-frontend">GitHub</a> and the
+        The code is public on <a href="https://github.com/blinddreamer/eve-helper">GitHub</a> and the
         site runs from the published <a href="https://hub.docker.com/r/blinddreamer/eve-helper-frontend">Docker image</a>.
       </p>
 

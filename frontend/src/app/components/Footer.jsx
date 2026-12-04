@@ -4,7 +4,7 @@ import { FaDocker } from "react-icons/fa";
 import Link from "next/link";
 
 const ICONS = [
-  { href: "https://github.com/blinddreamer/eve-helper-frontend", label: "Source code on GitHub", Icon: IoLogoGithub },
+  { href: "https://github.com/blinddreamer/eve-helper", label: "Source code on GitHub", Icon: IoLogoGithub },
   { href: "https://hub.docker.com/r/blinddreamer/eve-helper-frontend", label: "Docker image", Icon: FaDocker },
   { href: "mailto:contact@eve-helper.com", label: "Email us", Icon: MdEmail },
 ];
