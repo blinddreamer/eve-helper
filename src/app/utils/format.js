@@ -26,3 +26,8 @@ export function formatCompact(value, digits = 1) {
   if (abs >= 1e3) return (value / 1e3).toFixed(digits) + "K";
   return upTo2.format(value);
 }
+
+/** ESI item descriptions carry in-game markup (<a href=showinfo:...>, <font>, <br>); keep the text only. */
+export function stripEveMarkup(text) {
+  return (text || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").trim();
+}

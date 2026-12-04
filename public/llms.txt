@@ -1,0 +1,14 @@
+# EVE Helper
+
+> Free, open-source industry and market tools for the game EVE Online. Data comes from CCP's public EVE API (ESI). Not affiliated with CCP hf.
+
+## Tools
+
+- [Industry Calculator](https://eve-helper.com/calculator): materials, job installation cost and profit for any blueprint or reaction, broken down through every buildable sub-component.
+- [Appraisal](https://eve-helper.com/appraisal): paste an inventory, cargo or contract and get buy, sell and split (midpoint) values at Jita, Amarr, Rens, Dodixie or Hek, with a shareable link.
+- [Market Browser](https://eve-helper.com/market): live buy and sell orders and about 13 months of daily price history for every market item across the five main trade hubs. Each item has its own page at /market/{typeId}, e.g. [Tritanium](https://eve-helper.com/market/34).
+- [PI Calculator](https://eve-helper.com/picalculator): Planetary Interaction production chains from P0 raw resources to P4 advanced commodities.
+
+## About
+
+- [About EVE Helper](https://eve-helper.com/about): data sources, open source, contact.

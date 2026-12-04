@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useCallback, useRef } from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import axios from "axios";
 import { Alert } from "react-bootstrap";
 import MarketSearch from "./MarketSearch";
@@ -8,7 +8,7 @@ import MarketOrders from "./MarketOrders";
 import MarketHistory from "./MarketHistory";
 import Animated from "../Animated";
 import { publicApi } from "../../utils/axios";
-import { formatNumber } from "../../utils/format";
+import { formatNumber, stripEveMarkup } from "../../utils/format";
 
 const ESI     = "https://esi.evetech.net/latest";
 
@@ -26,14 +26,15 @@ export const REGIONS = [
   { id: 10000042, name: "Hek",     full: "Metropolis"    },
 ];
 
-function MarketHome() {
-  const [selectedItem,    setSelectedItem]    = useState(null);
-  const [typeInfo,        setTypeInfo]        = useState(null);
+// initialItem/initialTypeInfo come from /market/[typeId], so the item is in the server HTML.
+function MarketHome({ initialItem = null, initialTypeInfo = null }) {
+  const [selectedItem,    setSelectedItem]    = useState(initialItem);
+  const [typeInfo,        setTypeInfo]        = useState(initialTypeInfo);
   const [regionData,      setRegionData]      = useState({});   // regionId → { buy, sell, loading, error }
   const [expandedRegion,  setExpandedRegion]  = useState(null); // regionId
   const [history,         setHistory]         = useState([]);
   const [historyLoading,  setHistoryLoading]  = useState(false);
-  const activeTypeIdRef = useRef(null); // guards against stale responses when switching items quickly
+  const activeTypeIdRef = useRef(initialItem?.typeId ?? null); // guards against stale responses when switching items quickly
 
   // Fetch orders for all 5 regions in parallel — served from backend DB (15-min cache)
   const loadAllRegions = useCallback(async (typeId) => {
@@ -102,9 +103,15 @@ function MarketHome() {
       setExpandedRegion(null);
       setHistory([]);
       loadAllRegions(item.typeId);
+      // Keep the address shareable/reloadable without a server round trip
+      window.history.replaceState(null, "", `/market/${item.typeId}`);
     },
     [loadAllRegions]
   );
+
+  useEffect(() => {
+    if (initialItem) loadAllRegions(initialItem.typeId);
+  }, [initialItem, loadAllRegions]);
 
   const handleRegionExpand = useCallback(
     (regionId) => {
@@ -147,12 +154,15 @@ function MarketHome() {
                 style={{ borderRadius: 3, border: "1px solid var(--market-border)", flexShrink: 0 }}
               />
               <div>
-                <div style={{ fontSize: "1rem", fontWeight: 600 }}>{typeInfo.name}</div>
+                <h1 style={{ fontSize: "1rem", fontWeight: 600, margin: 0 }}>{typeInfo.name}</h1>
                 <div className="text-muted" style={{ fontSize: "0.75rem" }}>
                   {typeInfo.volume         != null && <>Vol: {formatNumber(typeInfo.volume)} m³</>}
                   {typeInfo.packaged_volume != null && <> · Packaged: {formatNumber(typeInfo.packaged_volume)} m³</>}
                   {typeInfo.mass           != null && <> · Mass: {formatNumber(typeInfo.mass)} kg</>}
                 </div>
+                {typeInfo.description && (
+                  <p className="text-muted market-item-description">{stripEveMarkup(typeInfo.description)}</p>
+                )}
               </div>
             </div>
           )}

@@ -123,7 +123,7 @@ export default function Picalculator() {
     <div id="pi-diagram">
       <h1 className="h2">PI CALCULATOR</h1>
       <div id="picalculator">
-        <h2 id="diagram-label"></h2>
+        <div id="diagram-label" />
         <div id="picalculatorleft">
           <PiForm
             piList={piList}

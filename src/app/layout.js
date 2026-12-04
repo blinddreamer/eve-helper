@@ -70,11 +70,6 @@ export default function RootLayout({ children }) {
           name="twitter:image"
           content="https://eve-helper.com/social-preview.jpg"
         />
-        <meta
-          name="keywords"
-          content="EVE Online, industry calculator, reprocessing, market data, appraisal, profit calculator"
-        />
-
         <script
           dangerouslySetInnerHTML={{
             __html: `
