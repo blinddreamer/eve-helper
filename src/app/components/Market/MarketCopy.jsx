@@ -21,16 +21,18 @@ export default function MarketCopy() {
           { q: "How much price history is there?", a: "About 13 months of daily history per item and region, growing every day." },
         ]}
       />
-      <nav className="container tool-copy" aria-label="Popular items">
-        <h2>Popular items</h2>
-        <p>
-          {POPULAR.map(([id, name], i) => (
-            <span key={id}>
-              {i > 0 && " · "}
-              <Link href={`/market/${id}`}>{name} price</Link>
-            </span>
+      <nav className="container tool-copy" aria-labelledby="popular-items">
+        <h2 id="popular-items" className="tool-copy-subhead">Prices of popular items</h2>
+        <ul className="popular-items">
+          {POPULAR.map(([id, name]) => (
+            <li key={id}>
+              <Link href={`/market/${id}`} className="popular-item">
+                <img src={`https://images.evetech.net/types/${id}/icon?size=32`} alt="" width={24} height={24} loading="lazy" />
+                {name}
+              </Link>
+            </li>
           ))}
-        </p>
+        </ul>
       </nav>
     </>
   );

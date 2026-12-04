@@ -1404,30 +1404,196 @@ a.home-tool:active {
 }
 
 .tool-copy {
-  max-width: 860px;
+  max-width: 1040px;
+  padding: 32px 15px 0;
   text-align: left;
-  padding: 32px 15px 16px;
-  line-height: 1.6;
+}
+
+/* Same surface as the homepage tool cards */
+.tool-copy-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 32px;
+  padding: 24px 28px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+  background: rgba(var(--bs-body-color-rgb), 0.03);
 }
 
 .tool-copy h2 {
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   font-weight: 600;
-  margin-top: 16px;
+  margin: 0 0 10px;
 }
 
-.tool-copy h3 {
-  font-size: 1rem;
-  font-weight: 600;
-  margin: 16px 0 4px;
-}
-
-.tool-copy p {
+.tool-copy-intro p {
   color: var(--bs-secondary-color);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  max-width: 62ch;
+}
+
+.tool-copy-intro p:last-child {
+  margin-bottom: 0;
+}
+
+.tool-copy-faq details {
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.tool-copy-faq details:first-child {
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.tool-copy-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 2px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tool-copy-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Chevron: points down when closed, flips when open */
+.tool-copy-faq summary::after {
+  content: "";
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-right: 1.5px solid var(--bs-secondary-color);
+  border-bottom: 1.5px solid var(--bs-secondary-color);
+  transform: rotate(45deg);
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tool-copy-faq details[open] summary::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+
+.tool-copy-faq summary:focus-visible {
+  outline: 2px solid var(--bs-focus-ring-color, var(--bs-secondary-color));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.tool-copy-faq h3 {
+  font-size: 0.95rem;
+  font-weight: 500;
+  margin: 0;
+}
+
+.tool-copy-faq p {
+  color: var(--bs-secondary-color);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin: 0 2px 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tool-copy-faq summary:hover h3 {
+    color: var(--bs-emphasis-color);
+  }
+}
+
+.tool-copy-subhead {
+  margin-top: 8px;
+}
+
+.popular-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+a.popular-item,
+a.popular-item:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 999px;
+  background: rgba(var(--bs-body-color-rgb), 0.03);
+  color: var(--bs-body-color);
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: border-color 150ms ease;
+}
+
+a.popular-item img {
+  border-radius: 50%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.popular-item:hover {
+    border-color: var(--bs-secondary-color);
+  }
+}
+
+@media (max-width: 767px) {
+  .tool-copy-panel {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-copy-faq summary::after {
+    transition: none;
+  }
 }
 
 .market-item-description {
   font-size: 0.8rem;
   white-space: pre-line;
   margin: 6px 0 0;
+}
+
+/* ── About page ─────────────────────────────────────── */
+
+.about-page {
+  max-width: 720px;
+  padding: 16px 15px 0;
+  text-align: left;
+  line-height: 1.65;
+}
+
+.about-page .tool-title {
+  text-align: left;
+  margin-bottom: 20px;
+}
+
+.about-page h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 28px 0 8px;
+}
+
+.about-page p {
+  color: var(--bs-secondary-color);
+}
+
+.about-page a,
+.about-page a:visited {
+  color: var(--bs-body-color);
+  text-decoration: underline;
+  text-decoration-color: var(--bs-border-color);
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-page a:hover {
+    text-decoration-color: currentColor;
+  }
 }

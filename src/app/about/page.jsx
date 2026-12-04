@@ -10,7 +10,7 @@ export const metadata = pageMeta({
 
 export default function About() {
   return (
-    <main className="container tool-copy">
+    <main className="container about-page">
       <h1 className="tool-title">About EVE Helper</h1>
       <p>
         EVE Helper is a free, independent, open-source set of tools for EVE Online industry and trading:
