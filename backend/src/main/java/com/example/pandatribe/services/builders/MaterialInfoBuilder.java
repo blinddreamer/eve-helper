@@ -7,7 +7,7 @@ import com.example.pandatribe.models.dbmodels.market.MarketOrderEntity;
 import com.example.pandatribe.models.market.MarketPriceData;
 import com.example.pandatribe.models.requests.MaterialInfo;
 import com.example.pandatribe.services.contracts.MarketService;
-import com.example.pandatribe.utils.EveImageService;
+import com.example.pandatribe.services.EveImageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;

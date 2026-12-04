@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import static com.example.pandatribe.utils.Constant.DEFAULT_REGION_ID;
+import static com.example.pandatribe.constants.EveConstants.DEFAULT_REGION_ID;
 
 @Service
 @RequiredArgsConstructor

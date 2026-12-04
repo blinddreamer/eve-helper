@@ -1,4 +1,4 @@
-package com.example.pandatribe.utils;
+package com.example.pandatribe.services.calculators;
 
 import com.example.pandatribe.models.industry.BuildingBonus;
 import com.example.pandatribe.models.industry.RigBonus;

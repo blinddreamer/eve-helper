@@ -8,7 +8,6 @@ import com.example.pandatribe.repositories.PlanetaryInteractionRepository;
 import com.example.pandatribe.repositories.interfaces.EveTypesRepository;
 import com.example.pandatribe.services.contracts.MarketService;
 import com.example.pandatribe.services.contracts.PiDataService;
-import com.example.pandatribe.utils.EveImageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -16,7 +15,9 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.example.pandatribe.utils.Constant.*;
+import static com.example.pandatribe.constants.EveConstants.DEFAULT_LOCATION_ID;
+import static com.example.pandatribe.constants.EveConstants.DEFAULT_REGION_ID;
+import static com.example.pandatribe.constants.EveConstants.ORDER_TYPE_SELL;
 
 @Service
 @RequiredArgsConstructor
@@ -112,7 +113,7 @@ public class PiDataServiceImpl implements PiDataService {
                            .id(eveType.getTypeId())
                            .quantity(type > 1 ? piDependencies.stream().filter(d -> !d.getIsInput()).findFirst()
                                    .map(PiDependency::getQuantity).orElse(null) : null)
-                           .price(marketService.getItemPriceByOrderTypeFromOrders(SELL_ORDER_TYPE, orders, DEFAULT_LOCATION_ID.longValue()))
+                           .price(marketService.getItemPriceByOrderTypeFromOrders(ORDER_TYPE_SELL, orders, DEFAULT_LOCATION_ID.longValue()))
                            .name(eveType.getTypeName())
                            .icon(eveImageService.generateIconLink(eveType.getTypeId(), 32))
                            .type(type)

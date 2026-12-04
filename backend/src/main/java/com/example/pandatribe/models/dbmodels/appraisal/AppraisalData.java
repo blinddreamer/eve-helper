@@ -1,6 +1,6 @@
 package com.example.pandatribe.models.dbmodels.appraisal;
 
-import com.example.pandatribe.convertors.JsonToAppraisalResult;
+import com.example.pandatribe.converters.JsonToAppraisalResult;
 import com.example.pandatribe.models.results.AppraisalResult;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;

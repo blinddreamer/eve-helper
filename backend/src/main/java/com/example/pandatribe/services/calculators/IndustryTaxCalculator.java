@@ -2,7 +2,6 @@ package com.example.pandatribe.services.calculators;
 
 import com.example.pandatribe.models.industry.CostIndex;
 import com.example.pandatribe.models.requests.MaterialInfo;
-import com.example.pandatribe.utils.IndustryBonusCalculator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

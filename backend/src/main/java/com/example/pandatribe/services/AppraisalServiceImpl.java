@@ -21,7 +21,6 @@ import com.example.pandatribe.repositories.interfaces.InvTypeMaterialRepository;
 import com.example.pandatribe.services.contracts.AppraisalService;
 import com.example.pandatribe.services.contracts.MarketService;
 import com.example.pandatribe.utils.EncodingUtil;
-import com.example.pandatribe.utils.EveImageService;
 import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -132,6 +131,10 @@ public class AppraisalServiceImpl implements AppraisalService {
 
     @Override
     public ReprocessResult getReprocessResult(String id, Double efficiency) {
+        // a fraction: 0.875 = 87.5%. Rejects NaN too (every comparison with NaN is false)
+        if (efficiency == null || !(efficiency > 0 && efficiency <= 1)) {
+            throw new InvalidRequestException("efficiency", "Efficiency must be above 0 and at most 1 (100%)");
+        }
         AppraisalData appraisalData = getAppraisalResult(id);
         Long locationId = eveDataConfig.resolveLocationId(appraisalData.getMarket());
         Integer regionId = eveDataConfig.resolveRegionId(appraisalData.getMarket());

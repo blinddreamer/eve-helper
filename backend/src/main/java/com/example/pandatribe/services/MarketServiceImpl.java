@@ -4,7 +4,6 @@ import com.example.pandatribe.feign.contracts.EveInteractor;
 import com.example.pandatribe.models.dbmodels.market.MarketHistoryEntity;
 import com.example.pandatribe.models.dbmodels.market.MarketHistoryId;
 import com.example.pandatribe.models.dbmodels.market.MarketOrderEntity;
-import com.example.pandatribe.models.market.EsiMarketHistory;
 import com.example.pandatribe.models.market.EveMarketGroup;
 import com.example.pandatribe.models.market.ItemPrice;
 import com.github.benmanes.caffeine.cache.Cache;
@@ -16,7 +15,6 @@ import com.example.pandatribe.repositories.interfaces.EveTypesRepository;
 import com.example.pandatribe.repositories.interfaces.MarketHistoryRepository;
 import com.example.pandatribe.repositories.interfaces.MarketOrderRepository;
 import com.example.pandatribe.services.contracts.MarketService;
-import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -113,7 +111,7 @@ public class MarketServiceImpl implements MarketService {
         }
 
         // Only one thread refreshes a given typeId+regionId at a time
-        ReentrantLock lock = orderRefreshLocks[Math.floorMod(key.hashCode(), orderRefreshLocks.length)];
+        ReentrantLock lock = lockFor(key);
         lock.lock();
         try {
             // Double-check after acquiring lock — another thread may have just refreshed
@@ -169,61 +167,55 @@ public class MarketServiceImpl implements MarketService {
                 && latest.get().getFetchedAt().isAfter(LocalDateTime.now().minusMinutes(ORDER_CACHE_MINUTES));
     }
 
+    // No @Transactional: the ESI call must not hold a DB transaction open; saveAll runs in its own.
     @Override
-    @Transactional
     public List<MarketHistoryEntity> getMarketHistory(Integer typeId, Integer regionId) {
         List<MarketHistoryEntity> dbHistory = marketHistoryRepository
                 .findByIdTypeIdAndIdRegionIdOrderByIdDateAsc(typeId, regionId);
+        if (isHistoryFresh(dbHistory)) {
+            return dbHistory;
+        }
 
-        if (!dbHistory.isEmpty()) {
-            LocalDate latestDate = dbHistory.get(dbHistory.size() - 1).getId().getDate();
-            if (!latestDate.isBefore(LocalDate.now().minusDays(1))) {
-                LOGGER.info("Returning DB history for typeId={} regionId={} ({} entries)", typeId, regionId, dbHistory.size());
+        // Two requests for the same cold item would both insert the same (type, region, date) rows
+        ReentrantLock lock = lockFor("history_" + typeId + "_" + regionId);
+        lock.lock();
+        try {
+            dbHistory = marketHistoryRepository.findByIdTypeIdAndIdRegionIdOrderByIdDateAsc(typeId, regionId);
+            if (isHistoryFresh(dbHistory)) {
+                return dbHistory; // another thread filled it while we waited
+            }
+            LocalDate latestDate = dbHistory.isEmpty() ? null : dbHistory.get(dbHistory.size() - 1).getId().getDate();
+
+            List<MarketHistoryEntity> newEntries = eveInteractor.getMarketHistory(regionId, typeId).stream()
+                    .filter(h -> latestDate == null || h.getDate().isAfter(latestDate))
+                    .map(h -> MarketHistoryEntity.builder()
+                            .id(new MarketHistoryId(typeId, regionId, h.getDate()))
+                            .average(h.getAverage())
+                            .highest(h.getHighest())
+                            .lowest(h.getLowest())
+                            .volume(h.getVolume())
+                            .orderCount(h.getOrderCount())
+                            .build())
+                    .collect(Collectors.toList());
+            if (newEntries.isEmpty()) {
                 return dbHistory;
             }
-            return appendNewHistory(typeId, regionId, dbHistory, latestDate);
+            marketHistoryRepository.saveAll(newEntries);
+            LOGGER.info("Saved {} history entries for typeId={} regionId={}", newEntries.size(), typeId, regionId);
+            return marketHistoryRepository.findByIdTypeIdAndIdRegionIdOrderByIdDateAsc(typeId, regionId);
+        } finally {
+            lock.unlock();
         }
-
-        LOGGER.info("Backfilling history from ESI for typeId={} regionId={}", typeId, regionId);
-        List<EsiMarketHistory> esiHistory = eveInteractor.getMarketHistory(regionId, typeId);
-
-        List<MarketHistoryEntity> entities = esiHistory.stream()
-                .map(h -> MarketHistoryEntity.builder()
-                        .id(new MarketHistoryId(typeId, regionId, h.getDate()))
-                        .average(h.getAverage())
-                        .highest(h.getHighest())
-                        .lowest(h.getLowest())
-                        .volume(h.getVolume())
-                        .orderCount(h.getOrderCount())
-                        .build())
-                .collect(Collectors.toList());
-
-        marketHistoryRepository.saveAll(entities);
-        LOGGER.info("Backfilled {} history entries for typeId={} regionId={}", entities.size(), typeId, regionId);
-        return marketHistoryRepository.findByIdTypeIdAndIdRegionIdOrderByIdDateAsc(typeId, regionId);
     }
 
-    List<MarketHistoryEntity> appendNewHistory(Integer typeId, Integer regionId,
-                                               List<MarketHistoryEntity> existing, LocalDate latestDate) {
-        List<EsiMarketHistory> esiHistory = eveInteractor.getMarketHistory(regionId, typeId);
-        List<MarketHistoryEntity> newEntries = esiHistory.stream()
-                .filter(h -> h.getDate().isAfter(latestDate))
-                .map(h -> MarketHistoryEntity.builder()
-                        .id(new MarketHistoryId(typeId, regionId, h.getDate()))
-                        .average(h.getAverage())
-                        .highest(h.getHighest())
-                        .lowest(h.getLowest())
-                        .volume(h.getVolume())
-                        .orderCount(h.getOrderCount())
-                        .build())
-                .collect(Collectors.toList());
+    /** ESI publishes yesterday's day at the latest, so history ending yesterday is complete. */
+    private static boolean isHistoryFresh(List<MarketHistoryEntity> history) {
+        return !history.isEmpty()
+                && !history.get(history.size() - 1).getId().getDate().isBefore(LocalDate.now().minusDays(1));
+    }
 
-        if (!newEntries.isEmpty()) {
-            marketHistoryRepository.saveAll(newEntries);
-            LOGGER.info("Appended {} history entries for typeId={} regionId={}", newEntries.size(), typeId, regionId);
-            return marketHistoryRepository.findByIdTypeIdAndIdRegionIdOrderByIdDateAsc(typeId, regionId);
-        }
-        return existing;
+    private ReentrantLock lockFor(String key) {
+        return orderRefreshLocks[Math.floorMod(key.hashCode(), orderRefreshLocks.length)];
     }
 
     @Override

@@ -65,6 +65,10 @@ public final class EveConstants {
      */
     public static final String ORDER_TYPE_SELL = "sell";
 
+    // ========== Default market (Jita 4-4) ==========
+    public static final Integer DEFAULT_REGION_ID = 10000002;
+    public static final Integer DEFAULT_LOCATION_ID = 60003760;
+
     // ========== Activity Names ==========
     /**
      * Manufacturing activity name

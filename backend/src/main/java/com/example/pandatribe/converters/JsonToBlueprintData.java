@@ -1,4 +1,4 @@
-package com.example.pandatribe.convertors;
+package com.example.pandatribe.converters;
 
 import com.example.pandatribe.models.results.BlueprintResult;
 import com.fasterxml.jackson.core.JsonProcessingException;

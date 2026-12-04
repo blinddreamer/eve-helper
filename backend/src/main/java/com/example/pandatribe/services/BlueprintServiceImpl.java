@@ -28,8 +28,6 @@ import com.example.pandatribe.services.contracts.BlueprintService;
 import com.example.pandatribe.services.contracts.IndustryService;
 import com.example.pandatribe.services.contracts.MarketService;
 import com.example.pandatribe.services.contracts.MaterialService;
-import com.example.pandatribe.utils.EveImageService;
-import com.example.pandatribe.utils.IndustryBonusCalculator;
 import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,7 +51,6 @@ public class BlueprintServiceImpl implements BlueprintService {
     private final UniverseQueryRepository universeQueryRepository;
     private final IndustryService industryService;
     private final EveDataConfig eveDataConfig;
-    private final IndustryBonusCalculator industryBonusCalculator;
     private final EveImageService eveImageService;
     private final IndustryTaxCalculator industryTaxCalculator;
     private final BlueprintPriceCalculator blueprintPriceCalculator;
@@ -62,8 +59,7 @@ public class BlueprintServiceImpl implements BlueprintService {
 
     @Override
     public BlueprintData getInitialBlueprintData(BlueprintRequest searchDto) {
-        BlueprintServiceImpl self = applicationContext.getBean(BlueprintServiceImpl.class);
-        BlueprintResult initialBlueprint = copyOf(self.getBlueprintData(searchDto));
+        BlueprintResult initialBlueprint = copyOf(self().getBlueprintData(searchDto));
         if (Objects.isNull(initialBlueprint)) {
             throw new BlueprintNotFoundException(searchDto.getBlueprintName());
         }
@@ -263,50 +259,26 @@ public class BlueprintServiceImpl implements BlueprintService {
             originalData.stream().skip(1).forEach(mat -> tempList.add(updateNeededMaterials(originalData, mat)));
             blueprintData = blueprintData.withBlueprintResult(tempList);
             BlueprintResult initialBlueprint = tempList.get(0);
-            BigDecimal buyCraftPrice = recalculateMasterCraftingPrice(blueprintData, true).add(initialBlueprint.getIndustryCosts());
-            BigDecimal sellCraftPrice = recalculateMasterCraftingPrice(blueprintData, false).add(initialBlueprint.getIndustryCosts());
+            BigDecimal buyCraftPrice = blueprintPriceCalculator.recalculateMasterCraftingPrice(blueprintData, true).add(initialBlueprint.getIndustryCosts());
+            BigDecimal sellCraftPrice = blueprintPriceCalculator.recalculateMasterCraftingPrice(blueprintData, false).add(initialBlueprint.getIndustryCosts());
             initialBlueprint.setBuyCraftPrice(buyCraftPrice);
             initialBlueprint.setSellCraftPrice(sellCraftPrice);
             return blueprintData.withBlueprintResult(tempList);
         } else {
             List<BlueprintResult> newData = updateList(blueprintData.getBlueprintResult(), subMaterialsRequest);
             BlueprintResult initialBlueprint = newData.get(0);
-            BigDecimal buyCraftPrice = recalculateMasterCraftingPrice(blueprintData, true).add(initialBlueprint.getIndustryCosts());
-            BigDecimal sellCraftPrice = recalculateMasterCraftingPrice(blueprintData, false).add(initialBlueprint.getIndustryCosts());
+            BigDecimal buyCraftPrice = blueprintPriceCalculator.recalculateMasterCraftingPrice(blueprintData, true).add(initialBlueprint.getIndustryCosts());
+            BigDecimal sellCraftPrice = blueprintPriceCalculator.recalculateMasterCraftingPrice(blueprintData, false).add(initialBlueprint.getIndustryCosts());
             initialBlueprint.setBuyCraftPrice(buyCraftPrice);
             initialBlueprint.setSellCraftPrice(sellCraftPrice);
             return blueprintData.withBlueprintResult(newData);
         }
     }
 
-    /**
-     * Recalculates master blueprint crafting price.
-     * Delegates to BlueprintPriceCalculator.
-     */
-    private BigDecimal recalculateMasterCraftingPrice(BlueprintData blueprintData, Boolean isBuyPrice) {
-        return blueprintPriceCalculator.recalculateMasterCraftingPrice(blueprintData, isBuyPrice);
-    }
-
-    /**
-     * Recalculates sub-materials crafting prices recursively.
-     * Delegates to BlueprintPriceCalculator.
-     */
-    private BigDecimal recalculateSubMaterialsCraftingPrices(
-            List<MaterialInfo> materialsList,
-            List<BlueprintResult> selectedForCraftList,
-            Boolean isBuyPrice) {
-        return blueprintPriceCalculator.recalculateSubMaterialsCraftingPrices(
-                materialsList,
-                selectedForCraftList,
-                isBuyPrice
-        );
-    }
-
     private List<BlueprintResult> updateList(List<BlueprintResult> blueprintDataResult, BlueprintRequest subMaterialsRequest) {
         List<BlueprintResult> tempList = new ArrayList<>();
-        BlueprintServiceImpl self = applicationContext.getBean(BlueprintServiceImpl.class);
-        Integer quant = calculateQuantity(blueprintDataResult, subMaterialsRequest.getBlueprintName());
-        BlueprintResult result = copyOf(self.getBlueprintData(BlueprintRequest.builder()
+        Integer quant = blueprintPriceCalculator.calculateQuantity(blueprintDataResult, subMaterialsRequest.getBlueprintName());
+        BlueprintResult result = copyOf(self().getBlueprintData(BlueprintRequest.builder()
                 .blueprintName(subMaterialsRequest.getBlueprintName())
                 .runs(quant)
                 .blueprintMe(subMaterialsRequest.getBlueprintMe())
@@ -337,22 +309,13 @@ public class BlueprintServiceImpl implements BlueprintService {
         });
     }
 
-    /**
-     * Calculates total quantity needed for a material.
-     * Delegates to BlueprintPriceCalculator.
-     */
-    private Integer calculateQuantity(List<BlueprintResult> originalData, String blueprintName) {
-        return blueprintPriceCalculator.calculateQuantity(originalData, blueprintName);
-    }
-
     private BlueprintResult updateNeededMaterials(List<BlueprintResult> originalData, BlueprintResult material) {
-        BlueprintServiceImpl self = applicationContext.getBean(BlueprintServiceImpl.class);
-        Integer quant = calculateQuantity(originalData, material.getName());
+        Integer quant = blueprintPriceCalculator.calculateQuantity(originalData, material.getName());
 
         if (quant == 0 || Boolean.FALSE.equals(material.getSelectedForCraft())) {
             return material.withSelectedForCraft(Boolean.FALSE);
         }
-        return copyOf(self.getBlueprintData(BlueprintRequest.builder()
+        return copyOf(self().getBlueprintData(BlueprintRequest.builder()
                 .blueprintName(material.getName())
                 .runs(quant)
                 .blueprintMe(material.getBlueprintMaterialEfficiency())
@@ -363,6 +326,11 @@ public class BlueprintServiceImpl implements BlueprintService {
                 .building(material.getBuildingDiscount())
                 .tier(material.getTier())
                 .build()));
+    }
+
+    /** The Spring proxy of this bean: calling getBlueprintData through it (not `this`) is what applies @Cacheable. */
+    private BlueprintServiceImpl self() {
+        return applicationContext.getBean(BlueprintServiceImpl.class);
     }
 
     /** Shallow copy, so flags/prices set on it don't leak into the shared cached instance. */

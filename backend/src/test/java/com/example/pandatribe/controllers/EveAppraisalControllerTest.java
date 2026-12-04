@@ -277,4 +277,34 @@ class EveAppraisalControllerTest {
 
         verify(appraisalService, times(1)).generateAppraisalResult(any(AppraisalRequest.class));
     }
+
+    @Test
+    @DisplayName("POST /appraisal - Should rate limit each client IP separately")
+    void shouldRateLimitPerClientIp() throws Exception {
+        AppraisalRequestEntity entity = new AppraisalRequestEntity();
+        entity.setName("Tritanium");
+        entity.setQuantity(1);
+        AppraisalRequest request = new AppraisalRequest();
+        request.setAppraisalRequestEntityList(List.of(entity));
+        request.setRegionId("10000002_60003760");
+        String body = objectMapper.writeValueAsString(request);
+        when(appraisalService.generateAppraisalResult(any(AppraisalRequest.class))).thenReturn("link");
+
+        for (int i = 0; i < EveAppraisalController.APPRAISALS_PER_MINUTE; i++) {
+            mockMvc.perform(post("/api/v1/appraisal").header("CF-Connecting-IP", "203.0.113.7")
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isOk());
+        }
+        mockMvc.perform(post("/api/v1/appraisal").header("CF-Connecting-IP", "203.0.113.7")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.errorCode").value("TOO_MANY_REQUESTS"));
+        // another visitor is unaffected
+        mockMvc.perform(post("/api/v1/appraisal").header("CF-Connecting-IP", "198.51.100.2")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
+
+        verify(appraisalService, times(EveAppraisalController.APPRAISALS_PER_MINUTE + 1))
+                .generateAppraisalResult(any(AppraisalRequest.class));
+    }
 }

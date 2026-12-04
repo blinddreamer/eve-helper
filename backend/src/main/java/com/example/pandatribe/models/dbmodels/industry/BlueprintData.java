@@ -1,6 +1,6 @@
 package com.example.pandatribe.models.dbmodels.industry;
 
-import com.example.pandatribe.convertors.JsonToBlueprintData;
+import com.example.pandatribe.converters.JsonToBlueprintData;
 import com.example.pandatribe.models.results.BlueprintResult;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;

@@ -10,6 +10,7 @@ import com.example.pandatribe.services.contracts.MarketService;
 import com.example.pandatribe.utils.EncodingUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.example.pandatribe.exceptions.InvalidRequestException;
 import com.example.pandatribe.exceptions.RequestNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -50,6 +51,15 @@ class AppraisalServiceTest {
 
     @Autowired
     private EncodingUtil encodingUtil;
+
+    @Test
+    @DisplayName("Should reject reprocess efficiencies outside (0, 1] before looking anything up")
+    void shouldRejectInvalidReprocessEfficiency() {
+        for (Double efficiency : new Double[] {null, Double.NaN, 0.0, -0.5, 1.5, Double.POSITIVE_INFINITY}) {
+            assertThatThrownBy(() -> appraisalService.getReprocessResult("whatever", efficiency))
+                    .isInstanceOf(InvalidRequestException.class);
+        }
+    }
 
     @Test
     @DisplayName("Should generate appraisal result and return shortened link")
