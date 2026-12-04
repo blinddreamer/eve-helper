@@ -1,0 +1,4 @@
+# Local editor and Claude Code settings
+.claude
+.vscode
+.idea
