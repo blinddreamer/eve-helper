@@ -1989,11 +1989,13 @@ button.pi-chip {
   font-size: 1rem;
   color: var(--eh-muted);
   margin: 24px 0 8px;
+  text-align: center;
 }
 
 .pi-planets {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
 
