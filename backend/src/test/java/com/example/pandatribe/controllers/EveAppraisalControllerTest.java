@@ -281,6 +281,9 @@ class EveAppraisalControllerTest {
     @Test
     @DisplayName("POST /appraisal - Should rate limit each client IP separately")
     void shouldRateLimitPerClientIp() throws Exception {
+        // the limiter only keys on the header value, so any distinct strings stand in for two visitors' IPs
+        final String visitorA = "visitor-a";
+        final String visitorB = "visitor-b";
         AppraisalRequestEntity entity = new AppraisalRequestEntity();
         entity.setName("Tritanium");
         entity.setQuantity(1);
@@ -291,16 +294,16 @@ class EveAppraisalControllerTest {
         when(appraisalService.generateAppraisalResult(any(AppraisalRequest.class))).thenReturn("link");
 
         for (int i = 0; i < EveAppraisalController.APPRAISALS_PER_MINUTE; i++) {
-            mockMvc.perform(post("/api/v1/appraisal").header("CF-Connecting-IP", "203.0.113.7")
+            mockMvc.perform(post("/api/v1/appraisal").header("CF-Connecting-IP", visitorA)
                             .contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isOk());
         }
-        mockMvc.perform(post("/api/v1/appraisal").header("CF-Connecting-IP", "203.0.113.7")
+        mockMvc.perform(post("/api/v1/appraisal").header("CF-Connecting-IP", visitorA)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.errorCode").value("TOO_MANY_REQUESTS"));
         // another visitor is unaffected
-        mockMvc.perform(post("/api/v1/appraisal").header("CF-Connecting-IP", "198.51.100.2")
+        mockMvc.perform(post("/api/v1/appraisal").header("CF-Connecting-IP", visitorB)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
 
