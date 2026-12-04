@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculateQuantity, generateCopyText, getExcess, massUpdateStatus } from "./materials.mjs";
+import { calculateQuantity, generateCopyText, getExcess, massUpdateStatus, mergeByName } from "./materials.mjs";
 
 // Ship needs 2 Plates + 100 Tritanium; Plates (built, batches of 5) need 10 Tritanium each.
 const ship = { name: "Ship", tier: 1, selectedForCraft: true, materialsList: [
@@ -31,4 +31,10 @@ test("copy text lists bought materials once, through built ones", () => {
 test("mass update is done when every buildable input is selected", () => {
   assert.equal(massUpdateStatus(list, 2), true);
   assert.equal(massUpdateStatus([ship], 2), false);
+});
+
+test("merge sums duplicates in first-seen order without touching the input", () => {
+  const input = [{ name: "A", quantity: 1 }, { name: "B", quantity: 2 }, { name: "A", quantity: 3 }];
+  assert.deepEqual(mergeByName(input), [{ name: "A", quantity: 4 }, { name: "B", quantity: 2 }]);
+  assert.equal(input[0].quantity, 1);
 });

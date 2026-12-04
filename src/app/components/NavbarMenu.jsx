@@ -6,7 +6,6 @@ import Navbar from "react-bootstrap/Navbar";
 import Container from "react-bootstrap/Container";
 import Nav from "react-bootstrap/Nav";
 import DarkModeToggle from "./DarkModeToggle";
-// import Login from "./Auth/Login"; // EVE SSO login, disabled for now
 
 const LINKS = [
   { href: "/market", label: "Market" },
@@ -18,8 +17,6 @@ const LINKS = [
 function NavbarMenu() {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(false);
-  const [user] = useState(null); // set by <Login> once it's re-enabled
-  const links = user ? [...LINKS, { href: "/dashboard", label: "Dashboard" }] : LINKS;
 
   return (
     <Navbar expand="md" className="site-nav" expanded={expanded} onToggle={setExpanded}>
@@ -32,7 +29,7 @@ function NavbarMenu() {
 
         <Navbar.Collapse id="site-nav-links">
           <Nav as="ul" className="me-auto site-nav-links">
-            {links.map(({ href, label }) => {
+            {LINKS.map(({ href, label }) => {
               const active = pathname === href || pathname.startsWith(href + "/");
               return (
                 <li key={href}>
@@ -48,8 +45,6 @@ function NavbarMenu() {
               );
             })}
           </Nav>
-
-          {/* <Login user={user} setUser={setUser} /> */}
 
           <DarkModeToggle />
         </Navbar.Collapse>

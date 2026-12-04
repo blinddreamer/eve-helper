@@ -5,7 +5,6 @@ import AdvancedModeToggle from "../AdvancedModeToggle.jsx";
 import { publicApi } from "../../utils/axios";
 
 function CalculatorBody(props) {
-  const [openState, setOpenState] = useState({});
   const [errorMessage, setErrorMessage] = useState("");
   const [initialBlueprint, setInitialBlueprint] = useState({});
   const [materialsList, setMaterialsList] = useState([]);
@@ -18,7 +17,6 @@ function CalculatorBody(props) {
   const [optionsSys, setOptionsSys] = useState([]);
   const [regions, setRegions] = useState([]);
   const [stations, setStations] = useState([]);
-  const [isCopied, setIsCopied] = useState({});
   const [requestId, setRequestId] = useState({});
   const [checkedItems, setCheckedItems] = useState({});
   const [blueprintComplexity, setBlueprintComplexity] = useState({});
@@ -44,9 +42,7 @@ function CalculatorBody(props) {
   }, []);
   const submitForm = async () => {
     setCheckedItems({});
-    setIsCopied({});
     setIsClicked(false);
-    setOpenState({});
     setIsLoading(true);
     try {
       const response = await publicApi.post("type", {
@@ -105,24 +101,14 @@ function CalculatorBody(props) {
           materialsList={materialsList}
           setMaterialsList={setMaterialsList}
           errorMessage={errorMessage}
-          setErrorMessage={setErrorMessage}
           initialBlueprint={initialBlueprint}
           setInitialBlueprint={setInitialBlueprint}
-          openState={openState}
-          setOpenState={setOpenState}
-          optionsSys={optionsSys}
           advancedMode={props.advancedMode}
-          setAdvancedMode={props.setAdvancedMode}
-          formData={formData}
           formDataPart={formDataPart}
           formDataReaction={formDataReaction}
-          isLoading={isLoading}
-          setIsLoading={setIsLoading}
           requestId={requestId}
           checkedItems={checkedItems}
           setCheckedItems={setCheckedItems}
-          isCopied={isCopied}
-          setIsCopied={setIsCopied}
         />
       </div>
     </div>

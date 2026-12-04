@@ -66,3 +66,14 @@ export function generateCopyText(list, blueprints) {
   blueprints.forEach((bp) => walk(bp.materialsList));
   return text;
 }
+
+/** Same material from several blueprints → one row with the quantities summed (first one's other fields). */
+export function mergeByName(materials) {
+  const byName = new Map();
+  for (const m of materials) {
+    const seen = byName.get(m.name);
+    if (seen) seen.quantity += m.quantity;
+    else byName.set(m.name, { ...m });
+  }
+  return [...byName.values()];
+}

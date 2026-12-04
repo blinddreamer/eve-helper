@@ -22,7 +22,7 @@ export const metadata = {
   title: "EVE Helper - Industry Calculator/Appraisal for EVE Online",
   description:
     "EVE Helper is an industrial calculator for EVE Online, helping with market appraisals, production costs, and profit calculations.",
-  // fallback for pages without pageMeta (dashboard, 404)
+  // fallback for pages without pageMeta (404)
   openGraph: { siteName: "EVE Helper", images: ["/social-preview.jpg"] },
 };
 

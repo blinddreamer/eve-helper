@@ -11,541 +11,98 @@ import { publicApi } from "../../utils/axios";
 import { formatIsk, formatNumber } from "../../utils/format";
 import {
   calculateQuantity, calculateJobCosts, generateCopyText, getExcess, isMassUpdateClickable,
-  isSelectedForCraft, massUpdateStatus, needsFuel,
+  isSelectedForCraft, massUpdateStatus, mergeByName, needsFuel,
 } from "../../utils/materials.mjs";
 
+const REACTION = 11;
+const FUEL = 105; // fuel blocks: activity id, and the tier their table uses
+const ACTIVITY = { 1: "component", [REACTION]: "reaction", [FUEL]: "fuel" };
+const ENABLE_ADVANCED = "Turn on advanced mode and fill in the component or reaction structure to enable.";
+
+// The advanced-mode fields a job needs before it can be recalculated
+const FORM_FIELDS = ["building", "buildingRig", "system", "facilityTax"];
+
+// Hover/focus tooltip around a control
+function Hint({ text, children }) {
+  return (
+    <OverlayTrigger placement="right" overlay={<Tooltip>{text}</Tooltip>}>
+      <span>{children}</span>
+    </OverlayTrigger>
+  );
+}
+
 function Calculator(props) {
+  const { materialsList: list, initialBlueprint: blueprint, checkedItems, setCheckedItems, advancedMode } = props;
   const [isLoading, setIsLoading] = useState(false);
-  const [transactionType, setTransactionType] = useState("sell");
-  const [masterTransactionType, setMasterTransactionType] = useState("sell");
-  
+  const [matsVia, setMatsVia] = useState("sell"); // buy materials from sell or buy orders
+  const [sellVia, setSellVia] = useState("sell"); // sell the product into sell or buy orders
+  const [copyState, setCopyState] = useState(null); // null | "copied" | "failed"
+
+  const unitPrice = (m) => (matsVia === "sell" ? m.sellPrice : m.buyPrice);
+
+  // keep each tier's "build all" switch in step with the list the backend returns
   useEffect(() => {
-    if (!Array.isArray(props.materialsList) || props.materialsList.length === 0)
-      return;
+    if (!Array.isArray(list) || list.length === 0) return;
+    const status = {};
+    for (const tier of new Set(list.map((m) => m.tier))) status["all_" + tier] = massUpdateStatus(list, tier);
+    setCheckedItems((prev) => ({ ...prev, ...status }));
+  }, [list, setCheckedItems]);
 
-    const newCheckedStatus = {};
+  if (props.errorMessage) return <Alert variant="danger" className="mt-0">{props.errorMessage}</Alert>;
 
-    props.materialsList.forEach((mat) => {
-      const isChecked = massUpdateStatus(props.materialsList, mat.tier);
-      newCheckedStatus["all_" + mat.tier] = isChecked;
-    });
-
-    props.setCheckedItems((prev) => ({ ...prev, ...newCheckedStatus }));
-  }, [props.materialsList]); // Runs when materialsList changes
-
-  // Display blueprint info window
-  function displayCommon() {
-    let volumeFormat = new Intl.NumberFormat();
+  if (!blueprint.materialsList) {
     return (
-      <>
-        {!props.initialBlueprint.materialsList && (
-          <div className="empty-state">
-            <p className="empty-state-title">Pick a blueprint or reaction formula to start</p>
-            <p>
-              You&apos;ll get the full bill of materials, job costs and profit. In advanced mode, fill in the
-              component and reaction structures to choose which parts to build yourself.
-            </p>
-          </div>
-        )}
-
-        {props.initialBlueprint.materialsList && (
-          <>
-            <div id="blueprintHeader">
-              {/* Icon */}
-              <div className="calc-header-icon">
-                <img id="propimage" src={props.initialBlueprint.icon} alt="" width={64} height={64} />
-                <div className="calc-header-name">{props.initialBlueprint.name}</div>
-              </div>
-
-              {/* Stats */}
-              <div className="calc-header-stats">
-                <div className="calc-stat-row">
-                  <span className="calc-stat-label">Volume</span>
-                  <span className="calc-stat-value">{volumeFormat.format(props.initialBlueprint.totalVolume)} m³</span>
-                </div>
-                <div className="calc-stat-row">
-                  <span className="calc-stat-label">Craft cost</span>
-                  <span className="calc-stat-value">
-                    {"ISK " + formatIsk((transactionType === "sell"
-                      ? props.initialBlueprint.sellCraftPrice
-                      : props.initialBlueprint.buyCraftPrice
-                    ))}
-                  </span>
-                </div>
-                <div className="calc-stat-row">
-                  <span className="calc-stat-label">Sell order</span>
-                  <span className="calc-stat-value">
-                    {"ISK " + formatIsk(props.initialBlueprint.totalSellPrice)}
-                  </span>
-                </div>
-                <div className="calc-stat-row">
-                  <span className="calc-stat-label">Buy order</span>
-                  <span className="calc-stat-value">
-                    {"ISK " + formatIsk(props.initialBlueprint.totalBuyPrice)}
-                  </span>
-                </div>
-                <div className="calc-stat-row">
-                  <span className="calc-stat-label">Profit</span>
-                  <span className={`calc-stat-value fw-bold ${calculatePriceDifferences() < 0 ? "negativeprice" : "positiveprice"}`}>
-                    {"ISK " + formatIsk(calculatePriceDifferences())}
-                  </span>
-                </div>
-                <div className="calc-stat-row">
-                  <span className="calc-stat-label">Margin</span>
-                  <span className={`calc-stat-value fw-bold ${calculatePriceDifferences() < 0 ? "negativeprice" : "positiveprice"}`}>
-                    {calculateMarginPercent().toFixed(2)} %
-                  </span>
-                </div>
-              </div>
-
-              {/* Actions + order type controls */}
-              <div className="calc-header-actions">
-                <Button
-                  id="button-top"
-                  variant="secondary"
-                  className="w-100 mb-2"
-                  onClick={() => handleMultiBuyCopy("copy_" + props.initialBlueprint.name)}
-                >
-                  {!props.isCopied["copy_" + props.initialBlueprint.name]
-                    ? <><GiBasket /> Copy materials</>
-                    : props.isCopied["copy_" + props.initialBlueprint.name] === "failed" ? "Copy failed" : "Copied"}
-                </Button>
-
-                <div className="calc-toggles-row">
-                  <div className="calc-order-toggle">
-                    <div className="calc-toggle-label">Sell item via</div>
-                    <Form.Check type="radio" label="Sell order" value="sell"
-                      id="inline-radio-master-1" checked={masterTransactionType === "sell"}
-                      onChange={(e) => setMasterTransactionType(e.target.value)} />
-                    <Form.Check type="radio" label="Buy order" value="buy"
-                      id="inline-radio-master-2" checked={masterTransactionType === "buy"}
-                      onChange={(e) => setMasterTransactionType(e.target.value)} />
-                  </div>
-
-                  <div className="calc-order-toggle">
-                    <div className="calc-toggle-label">Buy mats via</div>
-                    <Form.Check type="radio" label="Sell order" value="sell"
-                      id="inline-radio-1" checked={transactionType === "sell"}
-                      onChange={(e) => setTransactionType(e.target.value)} />
-                    <Form.Check type="radio" label="Buy order" value="buy"
-                      id="inline-radio-2" checked={transactionType === "buy"}
-                      onChange={(e) => setTransactionType(e.target.value)} />
-                  </div>
-                </div>
-              </div>
-            </div>
-            {generateOutputTables()}
-            {needsFuel(props.materialsList) &&
-              generateTable(props.materialsList, 105, true)}
-
-            <Modal
-              size="sm"
-              className="loadingModal"
-              centered={true}
-              show={isLoading}
-            >
-              <span className="d-flex justify-content-center">
-                <Spinner
-                  as="span"
-                  animation="border"
-                  size="lg"
-                  role="status"
-                  aria-hidden="true"
-                />
-                <span className="loading">Loading</span>
-              </span>
-            </Modal>
-          </>
-        )}
-      </>
+      <div className="empty-state">
+        <p className="empty-state-title">Pick a blueprint or reaction formula to start</p>
+        <p>
+          You&apos;ll get the full bill of materials, job costs and profit. In advanced mode, fill in the
+          component and reaction structures to choose which parts to build yourself.
+        </p>
+      </div>
     );
   }
 
-  // Generate the material tables based on how many tiers are presented
-  function generateOutputTables() {
-    let index = 0;
-    const tables = [];
+  // ── advanced-mode form state ──────────────────────────────────────────
 
-    while (props.materialsList.filter((mat) => mat.tier == index).length > 0) {
-      tables.push(
-        <Fragment key={"tier_" + index}>{generateTable(
-          props.materialsList.filter(
-            (mat) => mat.tier == index && mat.selectedForCraft
-          ),
-          index + 1,
-          false
-        )}</Fragment>
-      );
-      index++;
-    }
-    return tables;
+  function formReady(activityId) {
+    const form = activityId === REACTION ? props.formDataReaction : props.formDataPart;
+    const fields = activityId === REACTION ? FORM_FIELDS : [...FORM_FIELDS, "blueprintMe"];
+    return form != null && fields.every((f) => form[f] != null);
   }
 
-  function handleCheck(material) {
-    props.setCheckedItems((prev) => ({
-      ...prev,
-      [material.id]: !prev[material.id], // Toggle check state
-    }));
-    updateMaterialStats(material);
+  // a tier's inputs include components or reactions whose structure form isn't filled in
+  function formsMissing(tier) {
+    const inputs = list.filter((m) => m.tier === tier - 1).flatMap((m) => m.materialsList).filter((m) => m.isCreatable);
+    return [1, REACTION].some((act) => inputs.some((m) => m.activityId === act) && !formReady(act));
   }
 
-  function handleMassCheck(tier) {
-    const materials = props.materialsList
-      .filter((mat) => mat.tier === tier - 1 && mat.isCreatable) // Filter by tier
-      .flatMap((mat) => mat.materialsList)
-      .filter(
-        (mat) =>
-          mat.isCreatable &&
-          mat.activityId !== 105 &&
-          ((!props.checkedItems[mat.id] &&
-            !props.checkedItems["all_" + tier]) ||
-            (props.checkedItems["all_" + tier] && props.checkedItems[mat.id]))
-      )
-      .reduce((acc, mat) => {
-        const existing = acc.find((item) => item.name === mat.name);
-        if (existing) {
-          existing.quantity += mat.quantity; // Merge duplicates by summing quantity (if applicable)
-        } else {
-          acc.push({ ...mat });
-        }
-        return acc;
-      }, []);
-    props.setCheckedItems(
-      (prev) =>
-        materials.reduce(
-          (acc, mat) => {
-            acc[mat.id] = !prev[mat.id]; // Toggle check state
-            return acc;
-          },
-          { ...prev }
-        ) // Preserve previous state
-    );
-    if (materials.length != 0) {
-      massUpdateMaterialStats(materials);
-    }
-    props.setCheckedItems((prev) => ({
-      ...prev,
-      ["all_" + tier]: !prev["all_" + tier], // Toggle check state
-    }));
+  function rowHint(mat) {
+    if (!advancedMode) return ENABLE_ADVANCED;
+    if (!mat.isCreatable) return "Not craftable";
+    if (mat.activityId === FUEL) return "Fuel support is coming soon";
+    return formReady(mat.activityId)
+      ? "Switch on to build this yourself instead of buying it"
+      : "Fill in the component or reaction structure to enable.";
   }
 
-  // GENERATE TABLE
-  function generateTable(materialsList, tier, isFuel) {
-    let volumeFormat = new Intl.NumberFormat();
-    let priceFormat = new Intl.NumberFormat("en-US");
-    const mergedMaterials = materialsList
-      .flatMap((mat) =>
-        mat.materialsList
-          .filter((subMat) =>
-            isFuel ? subMat.tier == 105 : subMat.tier !== 105
-          ) // Exclude tier 105 materials
-          .map((subMat) => ({
-            ...subMat,
-            parentName: mat.name,
-            parentId: mat.id,
-          }))
-      )
-      .reduce((acc, mat) => {
-        const existing = acc.find((m) => m.name === mat.name);
-        if (existing) {
-          existing.quantity += mat.quantity; // Sum up the quantities
-        } else {
-          acc.push({ ...mat }); // Add new material
-        }
-        return acc;
-      }, []);
-    let totalVolume = mergedMaterials
-      .map(
-        (mat) => mat.volume * calculateQuantity(props.materialsList, mat.name)
-      )
-      .reduce((sum, volume) => sum + volume, 0);
-    let totalBuyCost = mergedMaterials
-      .map(
-        (mat) =>
-          (transactionType === "sell" ? mat.sellPrice : mat.buyPrice) *
-          calculateQuantity(props.materialsList, mat.name)
-      )
-      .reduce((sum, price) => sum + price, 0);
-    if (materialsList.length === 0) {
-      return null; // or return undefined; based on your needs
-    }
-    return (
-      <>
-        {!isFuel && (
-          <p>
-            You will need the following parts to craft:{" "}
-            {props.materialsList
-              .filter((mat) => mat.tier === tier - 1 && mat.selectedForCraft)
-              .map(
-                (mat) =>
-                  mat.name +
-                  " x " +
-                  (tier - 1 == 0
-                    ? mat.quantity
-                    : calculateQuantity(props.materialsList, mat.name))
-              )
-              .join(", ")}
-          </p>
-        )}
-        {isFuel && <p>You will need the following Fuel Blocks </p>}
-        <div style={{ overflowX: "auto" }}>
-        <Table key={"tab_" + tier} bordered hover size="sm">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Item</th>
-              <th className="num">Quantity</th>
-              <th className="num">Volume m³</th>
-              <th className="num">Market Cost ISK (unit / total)</th>
-              <th>Type</th>
-              <th>Excess</th>
-              <th>Buy / Craft</th>
-            </tr>
-          </thead>
-          <tbody>
-            {mergedMaterials.map(
-              (mat, index) =>
-                mat.quantity > 0 && (
-                  <tr key={"tr_" + index}>
-                    <td key={"td_img" + index}>
-                      <img src={mat.icon} loading="lazy" alt={mat.name} />
-                    </td>
-                    {props.materialsList.some((bp) => bp.name === mat.name) ? (
-                      <OverlayTrigger
-                        placement="right"
-                        overlay={
-                          <Popover id={`popover-${mat.id}`}>
-                            <Popover.Header as="h3">
-                              Materials for {mat.name} x{" "}
-                              {calculateQuantity(props.materialsList, mat.name)}
-                            </Popover.Header>
-                            <Popover.Body>
-                              <Table striped bordered hover size="sm">
-                                <thead>
-                                  <tr>
-                                    <th>Material</th>
-                                    <th>Quantity</th>
-                                  </tr>
-                                </thead>
-                                <tbody>{showTooltipTableInfo(mat)}</tbody>
-                              </Table>
-                            </Popover.Body>
-                          </Popover>
-                        }
-                      >
-                        <td key={`td_name_${index}`}>{mat.name}</td>
-                      </OverlayTrigger>
-                    ) : (
-                      <td key={`td_name_${index}`}>{mat.name}</td>
-                    )}
-                    <td key={"td_quant" + index} className="num">
-                      {volumeFormat.format(
-                        calculateQuantity(props.materialsList, mat.name)
-                      )}
-                    </td>
-                    <td key={"td_vol" + index} className="num">
-                      {volumeFormat.format(
-                        mat.volume *
-                          calculateQuantity(props.materialsList, mat.name)
-                      )}
-                    </td>
-                    <td key={"td_price" + index} className="num">
-                      {formatIsk(
-                        transactionType === "sell"
-                          ? mat.sellPrice
-                          : mat.buyPrice
-                      )}{" "}
-                      /{" "}
-                      {formatIsk(
-                        (transactionType === "sell"
-                          ? mat.sellPrice
-                          : mat.buyPrice) *
-                          calculateQuantity(props.materialsList, mat.name)
-                      )}
-                    </td>
-                    <td key={"td_activity" + index}>
-                      {mat.activityId == 1
-                        ? "component"
-                        : mat.activityId == 11
-                        ? "reaction"
-                        : mat.activityId == 105
-                        ? "fuel"
-                        : "none"}
-                    </td>
-                    <td key={"td_excess" + index} className="num">{getExcess(props.materialsList, mat)}</td>
-                    <td key={"td_checkBox" + index}>
-                      <OverlayTrigger
-                        placement="right" // Position of tooltip
-                        overlay={
-                          !props.advancedMode ? (
-                            <Tooltip id="checkbox-tooltip">
-                              Enter Advanced mode and fill required
-                              Component/Reaction Structure form to enable.
-                            </Tooltip>
-                          ) : mat.isCreatable ? (
-                            mat.activityId == 105 ? (
-                              <Tooltip id="checkbox-tooltip">
-                                Fuel support is coming soon
-                              </Tooltip>
-                            ) : checkFormDataStatus(mat.activityId) ? (
-                              <Tooltip id="checkbox-tooltip">
-                                Click to add/remove item from crafting
-                                calculations
-                              </Tooltip>
-                            ) : (
-                              <Tooltip id="checkbox-tooltip">
-                                Fill in the component/reaction structure to
-                                Enable
-                              </Tooltip>
-                            )
-                          ) : (
-                            <Tooltip id="checkbox-tooltip">
-                              Item not craftable
-                            </Tooltip>
-                          )
-                        }
-                      >
-                        <span>
-                          <Form.Check
-                            role={mat.isCreatable ? "button" : ""}
-                            checked={isSelectedForCraft(props.materialsList, mat)}
-                            disabled={
-                              !props.advancedMode ||
-                              !mat.isCreatable ||
-                              !checkFormDataStatus(mat.activityId) ||
-                              mat.tier == 105
-                            }
-                            id={mat.id}
-                            key={"key_" + mat.id}
-                            type="switch"
-                            onChange={() => handleCheck(mat)}
-                          />
-                        </span>
-                      </OverlayTrigger>
-                    </td>
-                  </tr>
-                )
-            )}
-            <tr className="calc-total-row">
-              <td></td>
-              <td colSpan={2}>Materials</td>
-              <td className="num">{formatNumber(totalVolume) + " m³"}</td>
-              <td className="num calc-total-value">ISK {formatIsk(totalBuyCost)}</td>
-              <td colSpan={2}></td>
-              <td>
-                <OverlayTrigger
-                  placement="right" // Position of tooltip
-                  overlay={
-                    !props.advancedMode ? (
-                      <Tooltip id="checkbox-tooltip">
-                        Enter Advanced mode and fill Required Component/Reaction
-                        Structure to enable.
-                      </Tooltip>
-                    ) : tier == 105 ? (
-                      <Tooltip id="checkbox-tooltip">
-                        Fuel support is coming soon
-                      </Tooltip>
-                    ) : isMassUpdateClickable(props.materialsList, tier) ? (
-                      checkFormDataStatusForMulti(tier) ? (
-                        <Tooltip id="checkbox-tooltip">
-                          Fill Required Component/Reaction Structure.
-                        </Tooltip>
-                      ) : (
-                        <Tooltip id="checkbox-tooltip">
-                          Click to add/remove all items from crafting
-                          calculations
-                        </Tooltip>
-                      )
-                    ) : (
-                      <Tooltip id="checkbox-tooltip">
-                        No craftable materials
-                      </Tooltip>
-                    )
-                  }
-                >
-                  <span>
-                    <Form.Check
-                      disabled={
-                        !props.advancedMode ||
-                        !isMassUpdateClickable(props.materialsList, tier) ||
-                        checkFormDataStatusForMulti(tier) ||
-                        tier == 105
-                      }
-                      key={"key_check" + tier}
-                      checked={props.checkedItems["all_" + tier]}
-                      type="switch"
-                      onChange={() => handleMassCheck(tier)}
-                    />
-                  </span>
-                </OverlayTrigger>
-              </td>
-            </tr>
-            <tr className="calc-total-row">
-              <td></td>
-              <td colSpan={3}>Job costs (installation + taxes)</td>
-              <OverlayTrigger
-                placement="right"
-                overlay={
-                  <Popover id={`popover-costs${tier}`}>
-                    <Popover.Header as="h3">Job Costs</Popover.Header>
-                    <Popover.Body>
-                      <Table striped bordered hover size="sm">
-                        <thead>
-                          <tr>
-                            <th>Material</th>
-                            <th>Job Costs</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {showTableJobCosts(tier)}
-                          <tr>
-                            <td>Total</td>
-                            <td>
-                              {"ISK " + formatIsk(calculateJobCosts(props.materialsList, tier))}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </Table>
-                    </Popover.Body>
-                  </Popover>
-                }
-              >
-                <td className="num calc-total-value">ISK {formatIsk(calculateJobCosts(props.materialsList, tier))}</td>
-              </OverlayTrigger>
-              <td colSpan={3}></td>
-            </tr>
-          </tbody>
-        </Table>
-        </div>
-      </>
-    );
+  function tierHint(tier) {
+    if (!advancedMode) return ENABLE_ADVANCED;
+    if (!isMassUpdateClickable(list, tier)) return "No craftable materials";
+    return formsMissing(tier)
+      ? "Fill in the component or reaction structure to enable."
+      : "Switch on to build every item in this table yourself";
   }
 
-  // COPY FUNCTION
+  // ── actions ───────────────────────────────────────────────────────────
 
-  async function handleMultiBuyCopy(id) {
-    try {
-      await navigator.clipboard.writeText(
-generateCopyText(props.materialsList, props.materialsList.filter((mat) => mat.selectedForCraft))
-      );
-      props.setIsCopied({ [id]: true });
-    } catch (error) {
-      console.error("Error copying text: ", error);
-      props.setIsCopied({ [id]: "failed" });
-    }
-    // back to "Copy Mats" after 2 seconds
-    setTimeout(() => props.setIsCopied({ [id]: false }), 2000);
-  }
-
-  // the advanced-mode structure settings for one material: reaction settings for reactions, component ones otherwise
   function jobSettings(material) {
-    const isReaction = material.activityId === 11;
+    const isReaction = material.activityId === REACTION;
     const form = isReaction ? props.formDataReaction : props.formDataPart;
     return {
       requestId: props.requestId,
       blueprintName: material.name,
       tier: material.tier,
-      blueprintMe: isReaction ? 0 : form.blueprintMe,
+      blueprintMe: isReaction ? 0 : form.blueprintMe, // reactions have no ME
       building: form.building,
       buildingRig: form.buildingRig,
       system: form.system,
@@ -553,155 +110,277 @@ generateCopyText(props.materialsList, props.materialsList.filter((mat) => mat.se
     };
   }
 
-  // HELPING FUNCTIONS
-  async function updateMaterialStats(material) {
+  async function recalculate(url, body) {
     setIsLoading(true);
-    const request = jobSettings(material);
     try {
-      const response = await publicApi.post("update-type", request);
-      props.setMaterialsList(response.data.blueprintResult);
-      props.setInitialBlueprint(response.data.blueprintResult[0]);
+      const { data } = await publicApi.post(url, body);
+      props.setMaterialsList(data.blueprintResult);
+      props.setInitialBlueprint(data.blueprintResult[0]);
     } catch (error) {
       console.error("Error updating material stats:", error);
-     // navigate("/error", { state: { message: error.message } });
     } finally {
       setIsLoading(false);
     }
-}
+  }
 
-  function calculatePriceDifferences() {
-    return (
-      (masterTransactionType === "sell"
-        ? props.initialBlueprint.totalSellPrice
-        : props.initialBlueprint.totalBuyPrice) -
-      (transactionType === "sell"
-        ? props.initialBlueprint.sellCraftPrice
-        : props.initialBlueprint.buyCraftPrice)
+  function toggleBuild(material) {
+    setCheckedItems((prev) => ({ ...prev, [material.id]: !prev[material.id] }));
+    recalculate("update-type", jobSettings(material));
+  }
+
+  // flip every buildable input of the tier that's still in the same state as the tier switch
+  function toggleBuildAll(tier) {
+    const all = !!checkedItems["all_" + tier];
+    const materials = mergeByName(
+      list
+        .filter((m) => m.tier === tier - 1 && m.isCreatable)
+        .flatMap((m) => m.materialsList)
+        .filter((m) => m.isCreatable && m.activityId !== FUEL && !!checkedItems[m.id] === all)
     );
+    setCheckedItems((prev) => {
+      const next = { ...prev, ["all_" + tier]: !prev["all_" + tier] };
+      materials.forEach((m) => { next[m.id] = !prev[m.id]; });
+      return next;
+    });
+    if (materials.length) recalculate("mass-update-type", materials.map(jobSettings));
   }
 
-  function calculateMarginPercent() {
-    const price =
-      masterTransactionType === "sell"
-        ? props.initialBlueprint.totalSellPrice
-        : props.initialBlueprint.totalBuyPrice;
-    if (!price) return 0;
-    const craftPrice =
-      transactionType === "sell"
-        ? props.initialBlueprint.sellCraftPrice
-        : props.initialBlueprint.buyCraftPrice;
-    return ((price - craftPrice) / price) * 100;
-  }
-
-  async function massUpdateMaterialStats(materials) {
-    setIsLoading(true);
-    const requests = materials.map(jobSettings);
+  async function copyMaterials() {
     try {
-      const response = await publicApi.post("mass-update-type",
-        requests
-      );
-      props.setMaterialsList(response.data.blueprintResult);
-      props.setInitialBlueprint(response.data.blueprintResult[0]);
-      } catch (error) {
-      console.error("Error updating material stats:", error);
-     // navigate("/error", { state: { message: error.message } });
-    } finally {
-      setIsLoading(false);
+      await navigator.clipboard.writeText(generateCopyText(list, list.filter((m) => m.selectedForCraft)));
+      setCopyState("copied");
+    } catch (error) {
+      console.error("Error copying text: ", error);
+      setCopyState("failed");
     }
+    setTimeout(() => setCopyState(null), 2000);
   }
 
-  function showTooltipTableInfo(mat) {
-    const foundMaterial = props.materialsList.find(
-      (bp) => bp.name === mat.name
+  // ── tables ────────────────────────────────────────────────────────────
+
+  function inputsPopover(mat, needed) {
+    const inputs = list.find((b) => b.name === mat.name)?.materialsList || [];
+    return (
+      <Popover id={`popover-${mat.id}`}>
+        <Popover.Header as="h3">Materials for {mat.name} × {formatNumber(needed)}</Popover.Header>
+        <Popover.Body>
+          <Table striped bordered hover size="sm">
+            <thead><tr><th>Material</th><th className="num">Quantity</th></tr></thead>
+            <tbody>
+              {inputs.length === 0 && <tr><td colSpan="2">No materials available</td></tr>}
+              {inputs.map((m) => (
+                <tr key={m.id}>
+                  <td><img src={m.icon} loading="lazy" alt="" />{m.name}</td>
+                  <td className="num">{formatNumber(m.quantity)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Popover.Body>
+      </Popover>
     );
-
-    if (!foundMaterial || !foundMaterial.materialsList?.length) {
-      return (
-        <tr>
-          <td colSpan="2">No materials available</td>
-        </tr>
-      );
-    }
-
-    return foundMaterial.materialsList.map((m) => (
-      <tr key={m.id}>
-        <td>
-          <img src={m.icon} loading="lazy" alt={m.name} />
-          {m.name}
-        </td>
-        <td>{m.quantity}</td>
-      </tr>
-    ));
   }
 
-  function showTableJobCosts(tier) {
-    return props.materialsList
-      .filter((mat) => mat.tier === tier - 1)
-      .map((m) => (
-        <tr key={m.id}>
-          <td>{m.name}</td>
-          <td>
-            {"ISK " + formatIsk(m.industryCosts)}
-          </td>
-        </tr>
-      ));
+  function jobCostsPopover(tier) {
+    return (
+      <Popover id={`popover-costs${tier}`}>
+        <Popover.Header as="h3">Job costs</Popover.Header>
+        <Popover.Body>
+          <Table striped bordered hover size="sm">
+            <thead><tr><th>Item</th><th className="num">Job cost</th></tr></thead>
+            <tbody>
+              {list.filter((m) => m.tier === tier - 1).map((m) => (
+                <tr key={m.id}><td>{m.name}</td><td className="num">ISK {formatIsk(m.industryCosts)}</td></tr>
+              ))}
+              <tr><td>Total</td><td className="num">ISK {formatIsk(calculateJobCosts(list, tier))}</td></tr>
+            </tbody>
+          </Table>
+        </Popover.Body>
+      </Popover>
+    );
   }
 
-  function checkFormDataStatusForMulti(tier) {
-    const materials = props.materialsList
-      .filter((mat) => mat.tier === tier - 1)
-      .flatMap((mat) => mat.materialsList)
-      .filter(
-        (mat) =>
-          mat.isCreatable && (mat.activityId === 11 || mat.activityId === 1)
-      );
-
-    const hasActivity1 = materials.some(
-      (mat) => mat.isCreatable && mat.activityId === 1
+  // blueprints: the ones whose inputs this table lists; tier: 1-based table tier (FUEL for the fuel table)
+  function materialTable(blueprints, tier, isFuel) {
+    if (blueprints.length === 0) return null;
+    const rows = mergeByName(
+      blueprints.flatMap((b) => b.materialsList.filter((m) => (m.tier === FUEL) === isFuel))
     )
-      ? materials.some(
-          (mat) =>
-            mat.isCreatable &&
-            mat.activityId === 1 &&
-            checkFormDataStatus(mat.activityId)
-        )
-      : true;
-    const hasActivity11 = materials.some(
-      (mat) => mat.isCreatable && mat.activityId === 11
-    )
-      ? materials.some(
-          (mat) =>
-            mat.isCreatable &&
-            mat.activityId === 11 &&
-            checkFormDataStatus(mat.activityId)
-        )
-      : true;
+      .filter((m) => m.quantity > 0)
+      .map((m) => ({ ...m, needed: calculateQuantity(list, m.name) }));
+    const totalVolume = rows.reduce((sum, m) => sum + m.volume * m.needed, 0);
+    const totalCost = rows.reduce((sum, m) => sum + unitPrice(m) * m.needed, 0);
+    const parts = list
+      .filter((m) => m.tier === tier - 1 && m.selectedForCraft)
+      .map((m) => `${m.name} × ${formatNumber(tier === 1 ? m.quantity : calculateQuantity(list, m.name))}`);
 
-    return !(hasActivity1 && hasActivity11);
+    return (
+      <>
+        <p>{isFuel ? "Fuel blocks needed:" : `To build ${parts.join(", ")} you need:`}</p>
+        <div className="table-scroll">
+          <Table bordered hover size="sm">
+            <thead>
+              <tr>
+                <th><span className="visually-hidden">Icon</span></th>
+                <th>Item</th>
+                <th className="num">Quantity</th>
+                <th className="num">Volume m³</th>
+                <th className="num">Price ISK (unit / total)</th>
+                <th>Type</th>
+                <th className="num">Excess</th>
+                <th>Build</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((mat) => {
+                const nameCell = <td>{mat.name}</td>;
+                return (
+                  <tr key={mat.name}>
+                    <td><img src={mat.icon} loading="lazy" alt="" /></td>
+                    {list.some((b) => b.name === mat.name)
+                      ? <OverlayTrigger placement="right" overlay={inputsPopover(mat, mat.needed)}>{nameCell}</OverlayTrigger>
+                      : nameCell}
+                    <td className="num">{formatNumber(mat.needed)}</td>
+                    <td className="num">{formatNumber(mat.volume * mat.needed)}</td>
+                    <td className="num">{formatIsk(unitPrice(mat))} / {formatIsk(unitPrice(mat) * mat.needed)}</td>
+                    <td>{ACTIVITY[mat.activityId] ?? "none"}</td>
+                    <td className="num">{getExcess(list, mat)}</td>
+                    <td>
+                      <Hint text={rowHint(mat)}>
+                        <Form.Check
+                          type="switch"
+                          id={mat.id}
+                          aria-label={`Build ${mat.name}`}
+                          checked={isSelectedForCraft(list, mat)}
+                          disabled={!advancedMode || !mat.isCreatable || !formReady(mat.activityId) || mat.tier === FUEL}
+                          onChange={() => toggleBuild(mat)}
+                        />
+                      </Hint>
+                    </td>
+                  </tr>
+                );
+              })}
+              <tr className="calc-total-row">
+                <td></td>
+                <td colSpan={2}>Materials</td>
+                <td className="num">{formatNumber(totalVolume)} m³</td>
+                <td className="num calc-total-value">ISK {formatIsk(totalCost)}</td>
+                <td colSpan={2}></td>
+                <td>
+                  {/* fuel can't be built yet, so its table has no "build all" switch or job costs */}
+                  {!isFuel && (
+                    <Hint text={tierHint(tier)}>
+                      <Form.Check
+                        type="switch"
+                        aria-label="Build everything in this table"
+                        checked={!!checkedItems["all_" + tier]}
+                        disabled={!advancedMode || !isMassUpdateClickable(list, tier) || formsMissing(tier)}
+                        onChange={() => toggleBuildAll(tier)}
+                      />
+                    </Hint>
+                  )}
+                </td>
+              </tr>
+              {!isFuel && (
+                <tr className="calc-total-row">
+                  <td></td>
+                  <td colSpan={3}>Job costs (installation + taxes)</td>
+                  <OverlayTrigger placement="right" overlay={jobCostsPopover(tier)}>
+                    <td className="num calc-total-value">ISK {formatIsk(calculateJobCosts(list, tier))}</td>
+                  </OverlayTrigger>
+                  <td colSpan={3}></td>
+                </tr>
+              )}
+            </tbody>
+          </Table>
+        </div>
+      </>
+    );
   }
-  function checkFormDataStatus(activity) {
-    return activity === 11
-      ? props.formDataReaction != null &&
-          props.formDataReaction.building != null &&
-          props.formDataReaction.buildingRig != null &&
-          props.formDataReaction.system != null &&
-          props.formDataReaction.facilityTax != null
-      : props.formDataPart != null &&
-          props.formDataPart.building != null &&
-          props.formDataPart.buildingRig != null &&
-          props.formDataPart.system != null &&
-          props.formDataPart.facilityTax != null &&
-          props.formDataPart.blueprintMe != null;
-  }
+
+  // ── summary ───────────────────────────────────────────────────────────
+
+  const salePrice = sellVia === "sell" ? blueprint.totalSellPrice : blueprint.totalBuyPrice;
+  const craftPrice = matsVia === "sell" ? blueprint.sellCraftPrice : blueprint.buyCraftPrice;
+  const profit = salePrice - craftPrice;
+  const margin = salePrice ? (profit / salePrice) * 100 : 0;
+  const profitClass = `calc-stat-value fw-bold ${profit < 0 ? "negativeprice" : "positiveprice"}`;
+
+  const tiers = [];
+  for (let t = 0; list.some((m) => m.tier === t); t++) tiers.push(t);
+
+  const orderToggle = (label, name, value, setValue) => (
+    <div className="calc-order-toggle">
+      <div className="calc-toggle-label">{label}</div>
+      {["sell", "buy"].map((v) => (
+        <Form.Check
+          key={v}
+          type="radio"
+          id={`${name}-${v}`}
+          name={name}
+          label={v === "sell" ? "Sell order" : "Buy order"}
+          value={v}
+          checked={value === v}
+          onChange={(e) => setValue(e.target.value)}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <>
-      {props.errorMessage ? (
-        <Alert variant="danger" className="mt-0">{props.errorMessage}</Alert>
-      ) : (
-        displayCommon()
-      )}
+      <div id="blueprintHeader">
+        <div className="calc-header-icon">
+          <img id="propimage" src={blueprint.icon} alt="" width={64} height={64} />
+          <div className="calc-header-name">{blueprint.name}</div>
+        </div>
+
+        <dl className="calc-header-stats">
+          {[
+            ["Volume", `${formatNumber(blueprint.totalVolume)} m³`],
+            ["Craft cost", `ISK ${formatIsk(craftPrice)}`],
+            ["Sell order", `ISK ${formatIsk(blueprint.totalSellPrice)}`],
+            ["Buy order", `ISK ${formatIsk(blueprint.totalBuyPrice)}`],
+          ].map(([label, value]) => (
+            <div className="calc-stat-row" key={label}>
+              <dt className="calc-stat-label">{label}</dt>
+              <dd className="calc-stat-value">{value}</dd>
+            </div>
+          ))}
+          <div className="calc-stat-row">
+            <dt className="calc-stat-label">Profit</dt>
+            <dd className={profitClass}>ISK {formatIsk(profit)}</dd>
+          </div>
+          <div className="calc-stat-row">
+            <dt className="calc-stat-label">Margin</dt>
+            <dd className={profitClass}>{margin.toFixed(2)} %</dd>
+          </div>
+        </dl>
+
+        <div className="calc-header-actions">
+          <Button id="button-top" variant="secondary" className="w-100 mb-2" onClick={copyMaterials}>
+            {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : <><GiBasket /> Copy materials</>}
+          </Button>
+          <div className="calc-toggles-row">
+            {orderToggle("Sell item via", "sell-via", sellVia, setSellVia)}
+            {orderToggle("Buy mats via", "mats-via", matsVia, setMatsVia)}
+          </div>
+        </div>
+      </div>
+
+      {tiers.map((t) => (
+        <Fragment key={t}>{materialTable(list.filter((m) => m.tier === t && m.selectedForCraft), t + 1, false)}</Fragment>
+      ))}
+      {needsFuel(list) && materialTable(list.filter((m) => m.selectedForCraft), FUEL, true)}
+
+      <Modal size="sm" className="loadingModal" centered show={isLoading}>
+        <span className="d-flex justify-content-center">
+          <Spinner as="span" animation="border" size="lg" role="status" aria-hidden="true" />
+          <span className="loading">Loading</span>
+        </span>
+      </Modal>
     </>
   );
 }
+
 export default Calculator;

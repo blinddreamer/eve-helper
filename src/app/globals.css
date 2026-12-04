@@ -1266,6 +1266,12 @@ a.popular-item img {
 .calc-header-stats {
   display: flex;
   flex-direction: column;
+  margin: 0;
+}
+
+.calc-header-stats dt,
+.calc-header-stats dd {
+  margin: 0;
 }
 
 .calc-stat-row {
@@ -1282,6 +1288,7 @@ a.popular-item img {
 }
 
 .calc-stat-label {
+  font-weight: 400;
   color: var(--eh-muted);
   font-size: 0.8125rem;
 }

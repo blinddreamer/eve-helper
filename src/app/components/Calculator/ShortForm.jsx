@@ -21,7 +21,7 @@ function ShortForm(props) {
   }
   const field = (name) => ({ value: fields[name], onChange: (e) => update(name, e.target.value) });
 
-  const title = props.reaction ? "Reaction Structure" : "Component Structure";
+  const title = props.reaction ? "Reaction structure" : "Component structure";
   const hint  = props.reaction
     ? "Structure used for reactions (Tatara / Athanor)"
     : "Structure used for component manufacturing";
@@ -68,7 +68,7 @@ function ShortForm(props) {
           </Form.Group>
         </div>
 
-        <Form.Group className="calc-form-group" id="system_select">
+        <Form.Group className="calc-form-group">
           <Form.Label>System</Form.Label>
           <Typeahead
             ref={typeaheadRef}
