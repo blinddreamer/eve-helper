@@ -1,16 +1,10 @@
 "use client";
 import { Table, Button, Spinner } from "react-bootstrap";
-import { formatIsk, formatNumber } from "../../utils/format";
+import { formatCompact, formatIsk, formatNumber } from "../../utils/format";
+
+const formatVol = (v) => formatCompact(v || 0);
 
 function AppraisalCompress({ compressData, compressLoading, loadCompress, uuid }) {
-
-  function formatVol(v) {
-    if (!v) return "0";
-    if (v >= 1e9) return (v / 1e9).toFixed(1) + "B";
-    if (v >= 1e6) return (v / 1e6).toFixed(1) + "M";
-    if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
-    return v.toFixed(0);
-  }
 
   if (!uuid) {
     return <div className="appr-tab-empty">Submit an appraisal first to see compression options.</div>;
@@ -37,20 +31,20 @@ function AppraisalCompress({ compressData, compressLoading, loadCompress, uuid }
           {/* Volume summary */}
           <div className="appr-stat-cards mb-3">
             <div className="appr-stat-card">
-              <div className="appr-stat-card-label">Original Volume</div>
+              <div className="appr-stat-card-label">Original volume</div>
               <div className="appr-stat-card-value">{formatVol(compressData.totalOriginalVolume)} m³</div>
             </div>
             <div className="appr-stat-card">
-              <div className="appr-stat-card-label">Compressed Volume</div>
-              <div className="appr-stat-card-value appr-buy">{formatVol(compressData.totalCompressedVolume)} m³</div>
+              <div className="appr-stat-card-label">Compressed volume</div>
+              <div className="appr-stat-card-value">{formatVol(compressData.totalCompressedVolume)} m³</div>
             </div>
             <div className="appr-stat-card">
-              <div className="appr-stat-card-label">Volume Saved</div>
-              <div className="appr-stat-card-value appr-sell">{formatVol(compressData.totalVolumeSaved)} m³</div>
+              <div className="appr-stat-card-label">Volume saved</div>
+              <div className="appr-stat-card-value">{formatVol(compressData.totalVolumeSaved)} m³</div>
             </div>
             <div className="appr-stat-card">
               <div className="appr-stat-card-label">Reduction</div>
-              <div className="appr-stat-card-value appr-split">
+              <div className="appr-stat-card-value">
                 {compressData.totalOriginalVolume > 0
                   ? ((compressData.totalVolumeSaved / compressData.totalOriginalVolume) * 100).toFixed(1) + "%"
                   : "—"}
@@ -62,19 +56,19 @@ function AppraisalCompress({ compressData, compressLoading, loadCompress, uuid }
             <Table bordered hover size="sm" className="appr-table">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>Compressed Item</th>
+                  <th><span className="visually-hidden">Icon</span></th>
+                  <th>Compressed item</th>
                   <th className="num">Qty</th>
                   <th className="num">Remainder</th>
-                  <th className="num">Volume Saved</th>
-                  <th className="num">Sell</th>
+                  <th className="num">Volume saved</th>
                   <th className="num">Buy</th>
+                  <th className="num">Sell</th>
                 </tr>
               </thead>
               <tbody>
                 {compressData.items.map((item, i) => (
                   <tr key={i}>
-                    <td><img src={item.compressedIcon} loading="lazy" alt={item.compressedName} /></td>
+                    <td><img src={item.compressedIcon} loading="lazy" alt="" /></td>
                     <td>
                       <div>{item.compressedName}</div>
                       <div style={{ fontSize: "0.65rem", color: "var(--bs-secondary-color)" }}>
@@ -85,9 +79,9 @@ function AppraisalCompress({ compressData, compressLoading, loadCompress, uuid }
                     <td className="num" style={{ color: item.remainder > 0 ? "var(--bs-secondary-color)" : "inherit" }}>
                       {item.remainder > 0 ? `${formatNumber(item.remainder)} uncompressed` : "—"}
                     </td>
-                    <td className="num appr-sell">{formatVol(item.volumeSaved)} m³</td>
-                    <td className="num">{formatIsk(item.compressedSellPrice)}</td>
+                    <td className="num">{formatVol(item.volumeSaved)} m³</td>
                     <td className="num">{formatIsk(item.compressedBuyPrice)}</td>
+                    <td className="num">{formatIsk(item.compressedSellPrice)}</td>
                   </tr>
                 ))}
               </tbody>

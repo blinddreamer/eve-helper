@@ -1,10 +1,10 @@
 import { useState } from "react";
 import Table from "react-bootstrap/Table";
 import { Button } from "react-bootstrap";
-import { Clipboard } from "react-bootstrap-icons";
+import { BsClipboard as Clipboard } from "react-icons/bs";
 import AppraisalReprocess from "./AppraisalReprocess";
 import AppraisalCompress from "./AppraisalCompress";
-import { formatCompact, formatIsk, formatNumber } from "../../utils/format";
+import { formatIsk, formatNumber } from "../../utils/format";
 import { hubName } from "../../utils/eve";
 
 const TABS = ["Appraisal", "Reprocess", "Compress"];
@@ -13,13 +13,24 @@ function AppraisalResult(props) {
   const [activeTab, setActiveTab] = useState("Appraisal");
   const { appraisalResult } = props.appraisal;
   const pct = (props.pricePercentage || 100) / 100;
-  const formatPrice = (price) => formatCompact(price || 0);
   const missingItems = appraisalResult.missingItems || [];
 
   const buy   = appraisalResult.estimateTotalBuy   * pct;
   const split = appraisalResult.estimateTotalSplit  * pct;
   const sell  = appraisalResult.estimateTotalSell   * pct;
   const vol   = appraisalResult.totalVolume;
+  const itemCount = appraisalResult.appraisals.length;
+
+  // Full ISK, not 3.5K: the cards exist to compare buy, split and sell, and rounding hid the difference.
+  const stat = (label, value, className = "") => (
+    <div className="appr-stat-card">
+      <div className="appr-stat-card-label">{label}</div>
+      <div className={`appr-stat-card-value ${className}`}>
+        {formatIsk(value || 0)} <span className="appr-stat-card-unit">ISK</span>
+      </div>
+      <div className="appr-stat-card-sub">{vol > 0 ? `${formatIsk(value / vol)} ISK / m³` : "—"}</div>
+    </div>
+  );
 
   function handleTabClick(tab) {
     setActiveTab(tab);
@@ -42,25 +53,13 @@ function AppraisalResult(props) {
 
       {/* Stat cards */}
       <div className="appr-stat-cards">
-        <div className="appr-stat-card">
-          <div className="appr-stat-card-label">Buy</div>
-          <div className="appr-stat-card-value appr-buy">{formatPrice(buy)}</div>
-          <div className="appr-stat-card-sub">{vol > 0 ? `${formatPrice(buy / vol)} / m³` : "—"}</div>
-        </div>
-        <div className="appr-stat-card">
-          <div className="appr-stat-card-label">Split</div>
-          <div className="appr-stat-card-value appr-split">{formatPrice(split)}</div>
-          <div className="appr-stat-card-sub">{vol > 0 ? `${formatPrice(split / vol)} / m³` : "—"}</div>
-        </div>
-        <div className="appr-stat-card">
-          <div className="appr-stat-card-label">Sell</div>
-          <div className="appr-stat-card-value appr-sell">{formatPrice(sell)}</div>
-          <div className="appr-stat-card-sub">{vol > 0 ? `${formatPrice(sell / vol)} / m³` : "—"}</div>
-        </div>
+        {stat("Buy", buy, "appr-buy")}
+        {stat("Split", split, "appr-split")}
+        {stat("Sell", sell, "appr-sell")}
         <div className="appr-stat-card">
           <div className="appr-stat-card-label">Volume</div>
-          <div className="appr-stat-card-value">{formatPrice(vol)} m³</div>
-          <div className="appr-stat-card-sub">{formatNumber(appraisalResult.appraisals.length)} items</div>
+          <div className="appr-stat-card-value">{formatNumber(vol)} <span className="appr-stat-card-unit">m³</span></div>
+          <div className="appr-stat-card-sub">{formatNumber(itemCount)} {itemCount === 1 ? "item" : "items"}</div>
         </div>
       </div>
 
@@ -86,25 +85,25 @@ function AppraisalResult(props) {
           <Table bordered hover size="sm" className="appr-table mt-0">
             <thead>
               <tr>
-                <th>#</th>
+                <th><span className="visually-hidden">Icon</span></th>
                 <th>Item</th>
                 <th className="num">Qty</th>
                 <th className="num">Volume</th>
-                <th className="num">Sell</th>
                 <th className="num">Buy</th>
                 <th className="num">Split</th>
+                <th className="num">Sell</th>
               </tr>
             </thead>
             <tbody>
               {appraisalResult.appraisals.filter(ap => ap != null).map((ap, index) => (
                 <tr key={index}>
-                  <td><img src={ap.icon} loading="lazy" alt={ap.item} /></td>
+                  <td><img src={ap.icon} loading="lazy" alt="" /></td>
                   <td>{ap.item}</td>
                   <td className="num">{formatNumber(ap.quantity)}</td>
                   <td className="num">{formatNumber(ap.quantity * (ap.volume || 0))} m³</td>
-                  <td className="num">{formatIsk(ap.quantity * (ap.sellOrderPrice || 0) * pct)}</td>
                   <td className="num">{formatIsk(ap.quantity * (ap.buyOrderPrice || 0) * pct)}</td>
                   <td className="num">{formatIsk(ap.quantity * (ap.splitPrice || 0) * pct)}</td>
+                  <td className="num">{formatIsk(ap.quantity * (ap.sellOrderPrice || 0) * pct)}</td>
                 </tr>
               ))}
             </tbody>

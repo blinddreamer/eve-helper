@@ -68,7 +68,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className={`${barlow.variable} ${barlowCondensed.variable}`}>
         <div id="root">
-          <div id="HukuBartopolos">
+          <div id="page-frame">
             <Video />
             <CookieBanner />
             <NavbarMenu />

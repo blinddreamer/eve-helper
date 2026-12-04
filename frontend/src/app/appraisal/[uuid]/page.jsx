@@ -31,11 +31,13 @@ export async function generateMetadata({ params }) {
 
   const type = appraisal.transactionType;
   const result = appraisal.appraisalResult || {};
-  const title = `${appraisal.pricePercentage}% ${hubName(appraisal.market)} ${type}: ${formatCompact(result[TOTAL[type] || TOTAL.BUY] || 0)} ISK${appraisal.system ? ` @ ${appraisal.system}` : ""}`;
+  // the backend stores full-price values; the page (AppraisalResult) applies the percentage, so do the same here
+  const pct = (appraisal.pricePercentage || 100) / 100;
+  const title = `${appraisal.pricePercentage}% ${hubName(appraisal.market)} ${type}: ${formatCompact((result[TOTAL[type] || TOTAL.BUY] || 0) * pct)} ISK${appraisal.system ? ` @ ${appraisal.system}` : ""}`;
   const description =
     (result.appraisals || [])
       .filter(Boolean)
-      .map((a) => `${a.item}: ${formatCompact(a[UNIT[type] || UNIT.BUY] || 0)}`)
+      .map((a) => `${a.item}: ${formatCompact((a[UNIT[type] || UNIT.BUY] || 0) * pct)}`)
       .join(", ") || "No items available";
   return pageMeta({ path: `/appraisal/${uuid}`, title, description, robots });
 }

@@ -1,10 +1,21 @@
 "use client";
 import { useState } from "react";
 import { Table, Button, Spinner, Form } from "react-bootstrap";
-import { formatCompact as formatPrice, formatIsk, formatNumber } from "../../utils/format";
+import { formatIsk, formatNumber } from "../../utils/format";
+
+const stat = (label, value, className) => (
+  <div className="appr-stat-card">
+    <div className="appr-stat-card-label">{label}</div>
+    <div className={`appr-stat-card-value ${className}`}>
+      {formatIsk(value || 0)} <span className="appr-stat-card-unit">ISK</span>
+    </div>
+  </div>
+);
 
 function AppraisalReprocess({ reprocessData, reprocessLoading, loadReprocess, uuid }) {
-  const [efficiency, setEfficiency] = useState(87.5);
+  const [efficiency, setEfficiency] = useState("87.5"); // the raw text, so the box can be cleared while typing
+  const percent = Number(efficiency);
+  const valid = efficiency !== "" && percent >= 1 && percent <= 100;
 
   if (!uuid) {
     return <div className="appr-tab-empty">Submit an appraisal first to see reprocess values.</div>;
@@ -21,11 +32,12 @@ function AppraisalReprocess({ reprocessData, reprocessLoading, loadReprocess, uu
           <Form.Control
             type="number" min={1} max={100} step={0.5}
             value={efficiency}
-            onChange={(e) => setEfficiency(parseFloat(e.target.value))}
+            onChange={(e) => setEfficiency(e.target.value)}
+            isInvalid={!valid}
             style={{ width: 80 }}
           />
         </Form.Group>
-        <Button variant="secondary" size="sm" onClick={() => loadReprocess(efficiency / 100)} disabled={reprocessLoading}>
+        <Button variant="secondary" size="sm" onClick={() => loadReprocess(percent / 100)} disabled={reprocessLoading || !valid}>
           {reprocessLoading
             ? <><Spinner as="span" animation="border" size="sm" /> Calculating…</>
             : reprocessData ? "Recalculate" : "Calculate"}
@@ -33,25 +45,16 @@ function AppraisalReprocess({ reprocessData, reprocessLoading, loadReprocess, uu
       </div>
 
       {reprocessData && reprocessData.materials.length === 0 && (
-        <div className="appr-tab-empty">No reprocess data — make sure invTypeMaterials SDE table is populated.</div>
+        <div className="appr-tab-empty">None of these items can be reprocessed.</div>
       )}
 
       {reprocessData && reprocessData.materials.length > 0 && (
         <>
           {/* Summary */}
           <div className="appr-stat-cards mb-3">
-            <div className="appr-stat-card">
-              <div className="appr-stat-card-label">Sell Value</div>
-              <div className="appr-stat-card-value appr-sell">{formatPrice(reprocessData.totalSell)}</div>
-            </div>
-            <div className="appr-stat-card">
-              <div className="appr-stat-card-label">Split Value</div>
-              <div className="appr-stat-card-value appr-split">{formatPrice(reprocessData.totalSplit)}</div>
-            </div>
-            <div className="appr-stat-card">
-              <div className="appr-stat-card-label">Buy Value</div>
-              <div className="appr-stat-card-value appr-buy">{formatPrice(reprocessData.totalBuy)}</div>
-            </div>
+            {stat("Buy value", reprocessData.totalBuy, "appr-buy")}
+            {stat("Split value", reprocessData.totalSplit, "appr-split")}
+            {stat("Sell value", reprocessData.totalSell, "appr-sell")}
             <div className="appr-stat-card">
               <div className="appr-stat-card-label">Efficiency</div>
               <div className="appr-stat-card-value">{(reprocessData.efficiency * 100).toFixed(1)}%</div>
@@ -62,25 +65,25 @@ function AppraisalReprocess({ reprocessData, reprocessLoading, loadReprocess, uu
             <Table bordered hover size="sm" className="appr-table">
               <thead>
                 <tr>
-                  <th>#</th>
+                  <th><span className="visually-hidden">Icon</span></th>
                   <th>Material</th>
                   <th className="num">Quantity</th>
-                  <th className="num">Sell / unit</th>
                   <th className="num">Buy / unit</th>
-                  <th className="num">Total Sell</th>
-                  <th className="num">Total Buy</th>
+                  <th className="num">Sell / unit</th>
+                  <th className="num">Total buy</th>
+                  <th className="num">Total sell</th>
                 </tr>
               </thead>
               <tbody>
                 {reprocessData.materials.map((mat, i) => (
                   <tr key={i}>
-                    <td><img src={mat.icon} loading="lazy" alt={mat.name} /></td>
+                    <td><img src={mat.icon} loading="lazy" alt="" /></td>
                     <td>{mat.name}</td>
                     <td className="num">{formatNumber(mat.quantity)}</td>
-                    <td className="num">{formatIsk(mat.sellPrice)}</td>
                     <td className="num">{formatIsk(mat.buyPrice)}</td>
-                    <td className="num appr-sell">{formatIsk(mat.totalSell)}</td>
+                    <td className="num">{formatIsk(mat.sellPrice)}</td>
                     <td className="num appr-buy">{formatIsk(mat.totalBuy)}</td>
+                    <td className="num appr-sell">{formatIsk(mat.totalSell)}</td>
                   </tr>
                 ))}
               </tbody>

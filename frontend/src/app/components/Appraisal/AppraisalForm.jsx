@@ -3,10 +3,9 @@ import { Typeahead } from "react-bootstrap-typeahead";
 import "react-bootstrap-typeahead/css/Typeahead.css";
 import "react-bootstrap-typeahead/css/Typeahead.bs5.css";
 import Alert from "react-bootstrap/Alert";
-import React, { useRef } from "react";
+import React from "react";
 
 function AppraisalForm(props) {
-  const typeaheadRef = useRef(null);
 
   const handlePercentChange = (e) => {
     let value = parseFloat(e.target.value);
@@ -57,12 +56,12 @@ function AppraisalForm(props) {
         <Form.Group className="calc-form-group" controlId="systemName">
           <Form.Label>Item location</Form.Label>
           <Typeahead
-            ref={typeaheadRef}
             clearButton
             minLength={2}
             selected={props.system ? [props.system] : []}
             onChange={handleSystemChange}
             id="appr-system-typeahead"
+            inputProps={{ id: "systemName" }}
             options={props.optionsSys}
             placeholder="Search system…"
           />

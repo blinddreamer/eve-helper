@@ -7,19 +7,22 @@ import MarketOrders from "./MarketOrders";
 import Animated from "../Animated";
 import { publicApi } from "../../utils/axios";
 import { formatNumber, stripEveMarkup } from "../../utils/format";
-import { typeIconUrl } from "../../utils/eve";
+import { REGIONS, typeIconUrl } from "../../utils/eve";
 
 const ESI     = "https://esi.evetech.net/latest";
 
-// Prices are quoted at each hub's main station, as traders do: region-wide orders from outlying
-// stations make best buy exceed best sell. History is per region (that's all ESI has).
-export const REGIONS = [
-  { id: 10000002, station: 60003760, name: "Jita",    full: "Jita 4-4",     region: "The Forge"   },
-  { id: 10000043, station: 60008494, name: "Amarr",   full: "Amarr 8",      region: "Domain"      },
-  { id: 10000030, station: 60004588, name: "Rens",    full: "Rens 6-8",     region: "Heimatar"    },
-  { id: 10000032, station: 60011866, name: "Dodixie", full: "Dodixie 9-20", region: "Sinq Laison" },
-  { id: 10000042, station: 60005686, name: "Hek",     full: "Hek 8-12",     region: "Metropolis"  },
-];
+// Lore is the least useful thing on the page: three lines, the rest on request.
+function ItemDescription({ text }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="market-item-description">
+      <p className={open ? "" : "is-clamped"}>{text}</p>
+      <button type="button" className="link-button" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {open ? "Show less" : "Show more"}
+      </button>
+    </div>
+  );
+}
 
 // initialItem/initialTypeInfo come from /market/[typeId], so the item is in the server HTML.
 function MarketHome({ initialItem = null, initialTypeInfo = null }) {
@@ -29,21 +32,16 @@ function MarketHome({ initialItem = null, initialTypeInfo = null }) {
   const [expandedRegion,  setExpandedRegion]  = useState(null); // regionId
   const [history,         setHistory]         = useState([]);
   const [historyLoading,  setHistoryLoading]  = useState(false);
-  const activeTypeIdRef = useRef(initialItem?.typeId ?? null); // guards against stale responses when switching items quickly
+  // Guard against stale responses when switching items or hubs quickly
+  const activeTypeIdRef = useRef(initialItem?.typeId ?? null);
+  const activeRegionRef = useRef(null);
+  const [treeOpen,        setTreeOpen]        = useState(false); // phones only; the tree is always shown on wider screens
 
   // Fetch orders for all 5 regions in parallel — served from backend DB (15-min cache)
   const loadAllRegions = useCallback(async (typeId) => {
     const initial = {};
     REGIONS.forEach((r) => { initial[r.id] = { buy: [], sell: [], loading: true, error: null }; });
     setRegionData(initial);
-
-    // Fetch EVE type info (description, volume, mass) directly from ESI — no DB for this
-    axios
-      .get(`${ESI}/universe/types/${typeId}/`, { params: { datasource: "tranquility" } })
-      .then((res) => {
-        if (activeTypeIdRef.current === typeId) setTypeInfo(res.data);
-      })
-      .catch(() => {});
 
     // Fetch each region independently so they render as they arrive
     REGIONS.forEach(async (region) => {
@@ -74,30 +72,39 @@ function MarketHome({ initialItem = null, initialTypeInfo = null }) {
 
   // Fetch price history from backend DB (backfills ~13 months on first request, then grows daily)
   const loadHistory = useCallback(async (typeId, regionId) => {
+    activeRegionRef.current = regionId;
+    const isCurrent = () => activeTypeIdRef.current === typeId && activeRegionRef.current === regionId;
     setHistoryLoading(true);
     setHistory([]);
     try {
       const res = await publicApi.get(`market/history`, {
         params: { typeId, regionId },
       });
-      if (activeTypeIdRef.current !== typeId) return;
-      setHistory(res.data);
+      if (isCurrent()) setHistory(res.data);
     } catch {
-      if (activeTypeIdRef.current !== typeId) return;
-      setHistory([]);
+      if (isCurrent()) setHistory([]);
     } finally {
-      if (activeTypeIdRef.current === typeId) setHistoryLoading(false);
+      if (isCurrent()) setHistoryLoading(false);
     }
   }, []);
 
   const handleTypeSelect = useCallback(
     (item) => {
       activeTypeIdRef.current = item.typeId;
+      activeRegionRef.current = null;
       setSelectedItem(item);
       setTypeInfo(null);
       setExpandedRegion(null);
       setHistory([]);
+      setHistoryLoading(false);
       loadAllRegions(item.typeId);
+      // Type info (description, volume, mass) comes straight from ESI; the item page already has it server-side
+      axios
+        .get(`${ESI}/universe/types/${item.typeId}/`, { params: { datasource: "tranquility" } })
+        .then((res) => {
+          if (activeTypeIdRef.current === item.typeId) setTypeInfo(res.data);
+        })
+        .catch(() => {});
       // Keep the address shareable/reloadable without a server round trip
       window.history.replaceState(null, "", `/market/${item.typeId}`);
     },
@@ -111,8 +118,10 @@ function MarketHome({ initialItem = null, initialTypeInfo = null }) {
   const handleRegionExpand = useCallback(
     (regionId) => {
       if (expandedRegion === regionId) {
+        activeRegionRef.current = null;
         setExpandedRegion(null);
         setHistory([]);
+        setHistoryLoading(false);
         return;
       }
       setExpandedRegion(regionId);
@@ -129,10 +138,21 @@ function MarketHome({ initialItem = null, initialTypeInfo = null }) {
         <div id="market-left-panel">
           <h2 id="market-panel-header">Browse the market</h2>
           <MarketSearch onItemSelect={handleTypeSelect} />
-          <MarketCategoryTree
-            onTypeSelect={handleTypeSelect}
-            selectedTypeId={selectedItem?.typeId}
-          />
+          <button
+            type="button"
+            className="market-tree-toggle"
+            aria-expanded={treeOpen}
+            aria-controls="market-tree"
+            onClick={() => setTreeOpen((o) => !o)}
+          >
+            {treeOpen ? "Hide categories" : "Browse categories"}
+          </button>
+          <div id="market-tree" className={treeOpen ? "" : "is-collapsed"}>
+            <MarketCategoryTree
+              onTypeSelect={(...args) => { setTreeOpen(false); handleTypeSelect(...args); }}
+              selectedTypeId={selectedItem?.typeId}
+            />
+          </div>
         </div>
 
         {/* ── Right panel ── */}
@@ -155,11 +175,11 @@ function MarketHome({ initialItem = null, initialTypeInfo = null }) {
                   {typeInfo.packaged_volume != null && <span>Packaged <b>{formatNumber(typeInfo.packaged_volume)} m³</b></span>}
                   {typeInfo.mass            != null && <span>Mass <b>{formatNumber(typeInfo.mass)} kg</b></span>}
                 </div>
-                {typeInfo.description && (
-                  <p className="text-muted market-item-description">{stripEveMarkup(typeInfo.description)}</p>
-                )}
               </div>
             </div>
+          )}
+          {typeInfo?.description && (
+            <ItemDescription key={typeInfo.type_id} text={stripEveMarkup(typeInfo.description)} />
           )}
 
           {/* Placeholder */}

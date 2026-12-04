@@ -10,7 +10,6 @@ import { parseAppraisal } from "../../utils/parseAppraisal.mjs";
 
 // initialAppraisal: already fetched by the /appraisal/[uuid] server page, so the browser doesn't fetch it again
 function AppraisalHome({ initialAppraisal }) {
-  const [onStart, setOnStart] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [system, setSystem] = useState("");
   const [optionsSys, setOptionsSys] = useState([]);
@@ -22,7 +21,6 @@ function AppraisalHome({ initialAppraisal }) {
   const [transactionType, setTransactionType] = useState("BUY");
   const [market, setMarket] = useState("10000002_60003760");
   const [appraisalData, setAppraisalData]= useState("");
-  const [editMode, setEditMode] = useState(true);
   const [comment, setComment] = useState("");
   const [reprocessData, setReprocessData] = useState(null);
   const [compressData, setCompressData] = useState(null);
@@ -31,10 +29,8 @@ function AppraisalHome({ initialAppraisal }) {
   const router = useRouter();
   const { uuid } = useParams();
 
-  // Load stored values when the component mounts
+  // Load stored values when the component mounts (a shared appraisal overrides them below)
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if(!editMode) return;
     setMarket(localStorage.getItem("marketRegion") || market);
     setPricePercentage(parseFloat(localStorage.getItem("pricePercentage")) || pricePercentage);
     setTransactionType(localStorage.getItem("transactionType") || transactionType);
@@ -45,12 +41,8 @@ function AppraisalHome({ initialAppraisal }) {
 
   // Fetch appraisal data if uuid exists
   useEffect(() => {
-    if (!uuid || loadedApp){ 
-      setEditMode(true);
-      return;
-    }
+    if (!uuid || loadedApp) return;
     const showAppraisal = (data) => {
-      setEditMode(false);
       setAppraisal(data);
       setMarket(data.market);
       setPricePercentage(data.pricePercentage);
@@ -78,49 +70,22 @@ function AppraisalHome({ initialAppraisal }) {
     fetchAppraisal();
   }, [uuid, loadedApp, initialAppraisal]);
 
-  // Fetch stations & systems on first load
+  // Fetch stations & systems once
   useEffect(() => {
-    if (!onStart) return;
-
-    const fetchStations = async () => {
-      try {
-        const response = await publicApi.get(`stations`);
-        if (response.status === 200) {
-          setStations(response.data);
-        }
-      } catch (error) {
-        console.error("Error fetching stations:", error);
-      }
-    };
-
-    const fetchSystems = async () => {
-      try {
-        const response = await publicApi.get(`systems`);
-        if (response.status === 200) {
-          setOptionsSys(response.data.map((sys) => sys.systemName));
-        }
-      } catch (error) {
-        console.error("Error fetching systems:", error);
-      }
-    };
-
-    fetchStations();
-    fetchSystems();
-    setOnStart(false);
-  }, [onStart]);
-
-
-  // Function to update local storage
-  const updateStorage = (key, value) => {
-    localStorage.setItem(key, value);
-  };
+    publicApi.get("stations")
+      .then((r) => setStations(r.data))
+      .catch((error) => console.error("Error fetching stations:", error));
+    publicApi.get("systems")
+      .then((r) => setOptionsSys(r.data.map((sys) => sys.systemName)))
+      .catch((error) => console.error("Error fetching systems:", error));
+  }, []);
 
   function updateStorageOnSubmit() {
-    updateStorage("marketRegion", market);
-    updateStorage("pricePercentage", pricePercentage);
-    updateStorage("transactionType", transactionType);
-    updateStorage("appraisalComment", comment);
-    updateStorage("system", system);
+    localStorage.setItem("marketRegion", market);
+    localStorage.setItem("pricePercentage", pricePercentage);
+    localStorage.setItem("transactionType", transactionType);
+    localStorage.setItem("appraisalComment", comment);
+    localStorage.setItem("system", system);
   }
 
   async function loadReprocess(efficiency = 0.875) {
@@ -167,7 +132,7 @@ function AppraisalHome({ initialAppraisal }) {
       if (items.length === 0) throw new Error("No valid items found.");
       if (!market) throw new Error("Market region is required.");
 
-      const { data, status } = await publicApi.post(`appraisal`, {
+      const { data } = await publicApi.post(`appraisal`, {
         appraisalRequestEntityList: items,
         regionId: market,
         pricePercentage,
@@ -175,13 +140,13 @@ function AppraisalHome({ initialAppraisal }) {
         transactionType,
         system,
       });
-
-      if (status !== 200) throw new Error(`Server Error: ${status}`);
       router.push(`/appraisal/${data}`);
     } catch (error) {
-      setErrorMessage(error.message);
+      // the backend explains 4xx errors (empty list, too many lines, rate limit) in ErrorResponse.message
+      const serverMessage = error.response?.data?.message;
+      setErrorMessage(serverMessage || (error.response ? "The appraisal couldn't be created. Try again in a moment." : error.message));
       setIsLoading(false);
-    } 
+    }
   }
 
   return (
@@ -190,24 +155,17 @@ function AppraisalHome({ initialAppraisal }) {
       <div className="container appraisal">
         <Animated>
           <AppraisalForm
-            isLoading={isLoading}
             stations={stations}
             errorMessage={errorMessage}
-            setErrorMessage={setErrorMessage}
-            calculateAppraisal={calculateAppraisal}
             pricePercentage={pricePercentage}
             setPricePercentage={setPricePercentage}
             transactionType={transactionType}
             setTransactionType={setTransactionType}
             market={market}
             setMarket={setMarket}
-            updateStorage={updateStorage}
-            handleCopy={handleCopy}
-            uuid={uuid}
             setSystem={setSystem}
             system={system}
             optionsSys={optionsSys}
-            setOptionsSys={setOptionsSys}
           />
 
           {appraisal.appraisalResult && (

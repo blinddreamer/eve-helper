@@ -68,11 +68,12 @@ function ShortForm(props) {
           </Form.Group>
         </div>
 
-        <Form.Group className="calc-form-group">
+        <Form.Group className="calc-form-group" controlId={`system_input_${componentId}`}>
           <Form.Label>System</Form.Label>
           <Typeahead
             ref={typeaheadRef}
             id={`system_${componentId}`}
+            inputProps={{ id: `system_input_${componentId}` }}
             minLength={2}
             onChange={(selected) => update("system", selected[0] ?? null)}
             options={props.optionsSys}

@@ -97,7 +97,7 @@ function MarketSearch({ onItemSelect, loadOnFocus = false, large = false }) {
         placeholder={
           status === "loading" ? "Loading items…" :
           status === "error"   ? "Search unavailable" :
-          large ? "Search any item, e.g. Tritanium or Rorqual" : "Search items"
+          large ? "Search any item, e.g. Rorqual" : "Search items"
         }
         disabled={status === "error"} // typing while the index loads is fine: results appear once it's in
         value={query}

@@ -25,6 +25,7 @@ function Video() {
         <video
           autoPlay
           id="video"
+          aria-hidden="true"
           loop
           muted
           playsInline

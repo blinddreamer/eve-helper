@@ -9,7 +9,7 @@ import { formatCompact, formatIsk as formatISK, formatNumber } from "../../utils
 const formatVol = (value) => (value ? formatCompact(value) : "—");
 
 function OrderTable({ title, orders, isBuy }) {
-  const color = isBuy ? "var(--market-buy)" : "var(--market-sell)";
+  const color = isBuy ? "var(--eh-buy)" : "var(--eh-sell)";
   return (
     <div style={{ flex: 1, minWidth: 0 }}>
       <div className="market-orders-title" style={{ color }}>
@@ -47,7 +47,7 @@ function OrderTable({ title, orders, isBuy }) {
         </tbody>
       </Table>
       {orders.length > 15 && (
-        <div style={{ fontSize: "0.7rem", color: "var(--market-text-dim)", marginTop: -6 }}>
+        <div style={{ fontSize: "0.7rem", color: "var(--eh-muted)", marginTop: -6 }}>
           Showing top 15 of {orders.length}
         </div>
       )}
@@ -64,10 +64,10 @@ function MarketOrders({ regions, regionData, expandedRegion, onRegionExpand, his
         <thead>
           <tr>
             <th>Hub</th>
-            <th className="num" style={{ color: "var(--market-sell)" }}>Best sell</th>
-            <th className="num">Sell vol</th>
-            <th className="num" style={{ color: "var(--market-buy)" }}>Best buy</th>
-            <th className="num">Buy vol</th>
+            <th className="num" style={{ color: "var(--eh-sell)" }}>Best sell</th>
+            <th className="num col-vol">Sell vol</th>
+            <th className="num" style={{ color: "var(--eh-buy)" }}>Best buy</th>
+            <th className="num col-vol">Buy vol</th>
             <th className="num">Spread</th>
           </tr>
         </thead>
@@ -103,19 +103,19 @@ function MarketOrders({ regions, regionData, expandedRegion, onRegionExpand, his
                   <strong>{region.name}</strong>
                   <span className="market-region-full">{region.full}</span>
                 </td>
-                <td className="num" style={{ color: "var(--market-sell)" }}>
+                <td className="num" style={{ color: "var(--eh-sell)" }}>
                   {d.loading
                     ? <span className="spinner-border spinner-border-sm" style={{ width: 10, height: 10 }} />
                     : formatISK(bestSell)}
                 </td>
-                <td className="num text-muted">{d.loading ? "—" : formatVol(sellVol)}</td>
-                <td className="num" style={{ color: "var(--market-buy)" }}>
+                <td className="num text-muted col-vol">{d.loading ? "—" : formatVol(sellVol)}</td>
+                <td className="num" style={{ color: "var(--eh-buy)" }}>
                   {d.loading
                     ? <span className="spinner-border spinner-border-sm" style={{ width: 10, height: 10 }} />
                     : formatISK(bestBuy)}
                 </td>
-                <td className="num text-muted">{d.loading ? "—" : formatVol(buyVol)}</td>
-                <td className="num" style={{ color: "var(--market-spread)" }}>{d.loading ? "—" : spread}</td>
+                <td className="num text-muted col-vol">{d.loading ? "—" : formatVol(buyVol)}</td>
+                <td className="num" style={{ color: "var(--eh-spread)" }}>{d.loading ? "—" : spread}</td>
               </tr>
             );
           })}
@@ -131,7 +131,7 @@ function MarketOrders({ regions, regionData, expandedRegion, onRegionExpand, his
 
           {/* Price history */}
           {historyLoading && (
-            <div style={{ padding: "12px 0", color: "var(--market-text-dim)", fontSize: "0.8rem" }}>
+            <div style={{ padding: "12px 0", color: "var(--eh-muted)", fontSize: "0.8rem" }}>
               <span className="spinner-border spinner-border-sm me-2" style={{ width: 12, height: 12 }} />
               Loading price history…
             </div>

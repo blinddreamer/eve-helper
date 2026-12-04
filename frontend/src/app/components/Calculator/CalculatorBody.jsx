@@ -9,26 +9,18 @@ function CalculatorBody(props) {
   const [initialBlueprint, setInitialBlueprint] = useState({});
   const [materialsList, setMaterialsList] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [formData, setFormData] = useState({});
   const [formDataPart, setFormDataPart] = useState({});
   const [formDataReaction, setFormDataReaction] = useState({});
-  const [isClicked, setIsClicked] = useState(false);
   const [optionsBp, setOptionsBp] = useState([]);
   const [optionsSys, setOptionsSys] = useState([]);
-  const [regions, setRegions] = useState([]);
   const [stations, setStations] = useState([]);
   const [requestId, setRequestId] = useState({});
   const [checkedItems, setCheckedItems] = useState({});
-  const [blueprintComplexity, setBlueprintComplexity] = useState({});
   const [bpDetails, setBpDetails] = useState([]);
 
   useEffect(() => {
-    isClicked && submitForm();
-  }, [isClicked]);
-  useEffect(() => {
     // The form is unusable without this data, so surface a failure instead of an empty form
     Promise.all([
-      publicApi.get("regions").then((r) => setRegions(r.data)),
       publicApi.get("stations").then((r) => setStations(r.data)),
       publicApi.get("systems").then((r) => setOptionsSys(r.data.map((sys) => sys.systemName))),
       publicApi.get("blueprints").then((r) => {
@@ -40,50 +32,31 @@ function CalculatorBody(props) {
       setErrorMessage("Could not load calculator data. Please refresh the page or try again later.");
     });
   }, []);
-  const submitForm = async () => {
+
+  async function submitForm(formData) {
     setCheckedItems({});
-    setIsClicked(false);
     setIsLoading(true);
     try {
-      const response = await publicApi.post("type", {
-        blueprintName: formData.blueprintName,
-        runs: formData.runs,
-        blueprintMe: formData.blueprintMe,
-        buildingRig: formData.buildingRig,
-        building: formData.building,
-        system: formData.system,
-        facilityTax: formData.facilityTax,
-        count: formData.count,
-        regionId: formData.regionId,
-        init: true,
-      });
-      if (response.status !== 200) {
-        throw new Error(`Server Error: ${response.statusText}`);
-      }
+      const { data } = await publicApi.post("type", { ...formData, init: true });
       setErrorMessage("");
-
-      const data = response.data;
-
-      const materials = data.blueprintResult;
-      const requestId = data.id;
-      setMaterialsList(materials);
+      setMaterialsList(data.blueprintResult);
       setInitialBlueprint(data.blueprintResult[0]);
-      setRequestId(requestId);
+      setRequestId(data.id);
     } catch (error) {
       console.error("Error:", error.message);
       setErrorMessage(`Couldn't calculate "${formData.blueprintName}". Check the blueprint name and try again.`);
     } finally {
       setIsLoading(false);
     }
-  };
+  }
+
   return (
     <div className="container tool-layout">
       {/* form beside the results from lg up; stacked (form first) on smaller screens */}
       <aside className="tool-panel">
         <AdvancedModeToggle setAdvancedMode={props.setAdvancedMode} advancedMode={props.advancedMode} />
         <GetForm
-          setFormData={setFormData}
-          setIsClicked={setIsClicked}
+          onSubmit={submitForm}
           isLoading={isLoading}
           optionsBp={optionsBp}
           optionsSys={optionsSys}
@@ -91,8 +64,6 @@ function CalculatorBody(props) {
           setFormDataPart={setFormDataPart}
           setFormDataReaction={setFormDataReaction}
           stations={stations}
-          blueprintComplexity={blueprintComplexity}
-          setBlueprintComplexity={setBlueprintComplexity}
           bpDetails={bpDetails}
         />
       </aside>
@@ -104,6 +75,7 @@ function CalculatorBody(props) {
           initialBlueprint={initialBlueprint}
           setInitialBlueprint={setInitialBlueprint}
           advancedMode={props.advancedMode}
+          setAdvancedMode={props.setAdvancedMode}
           formDataPart={formDataPart}
           formDataReaction={formDataReaction}
           requestId={requestId}

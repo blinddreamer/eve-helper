@@ -16,7 +16,9 @@ import {
 
 const REACTION = 11;
 const FUEL = 105; // fuel blocks: activity id, and the tier their table uses
+// anything without a build activity is bought as-is
 const ACTIVITY = { 1: "component", [REACTION]: "reaction", [FUEL]: "fuel" };
+const activityLabel = (id) => ACTIVITY[id] ?? "material";
 const ENABLE_ADVANCED = "Turn on advanced mode and fill in the component or reaction structure to enable.";
 
 // The advanced-mode fields a job needs before it can be recalculated
@@ -32,11 +34,12 @@ function Hint({ text, children }) {
 }
 
 function Calculator(props) {
-  const { materialsList: list, initialBlueprint: blueprint, checkedItems, setCheckedItems, advancedMode } = props;
+  const { materialsList: list, initialBlueprint: blueprint, checkedItems, setCheckedItems, advancedMode, setAdvancedMode } = props;
   const [isLoading, setIsLoading] = useState(false);
   const [matsVia, setMatsVia] = useState("sell"); // buy materials from sell or buy orders
   const [sellVia, setSellVia] = useState("sell"); // sell the product into sell or buy orders
   const [copyState, setCopyState] = useState(null); // null | "copied" | "failed"
+  const [recalcError, setRecalcError] = useState(null);
 
   const unitPrice = (m) => (matsVia === "sell" ? m.sellPrice : m.buyPrice);
 
@@ -110,14 +113,18 @@ function Calculator(props) {
     };
   }
 
-  async function recalculate(url, body) {
+  // the switches flip before the request; on failure put them back so the next toggle starts from the truth
+  async function recalculate(url, body, checkedBefore) {
     setIsLoading(true);
+    setRecalcError(null);
     try {
       const { data } = await publicApi.post(url, body);
       props.setMaterialsList(data.blueprintResult);
       props.setInitialBlueprint(data.blueprintResult[0]);
     } catch (error) {
       console.error("Error updating material stats:", error);
+      setCheckedItems(checkedBefore);
+      setRecalcError(error.response?.data?.message || "Couldn't recalculate. Try again in a moment.");
     } finally {
       setIsLoading(false);
     }
@@ -125,7 +132,7 @@ function Calculator(props) {
 
   function toggleBuild(material) {
     setCheckedItems((prev) => ({ ...prev, [material.id]: !prev[material.id] }));
-    recalculate("update-type", jobSettings(material));
+    recalculate("update-type", jobSettings(material), checkedItems);
   }
 
   // flip every buildable input of the tier that's still in the same state as the tier switch
@@ -142,7 +149,7 @@ function Calculator(props) {
       materials.forEach((m) => { next[m.id] = !prev[m.id]; });
       return next;
     });
-    if (materials.length) recalculate("mass-update-type", materials.map(jobSettings));
+    if (materials.length) recalculate("mass-update-type", materials.map(jobSettings), checkedItems);
   }
 
   async function copyMaterials() {
@@ -225,10 +232,11 @@ function Calculator(props) {
                 <th>Item</th>
                 <th className="num">Quantity</th>
                 <th className="num">Volume m³</th>
-                <th className="num">Price ISK (unit / total)</th>
+                <th className="num">Unit ISK</th>
+                <th className="num">Total ISK</th>
                 <th>Type</th>
                 <th className="num">Excess</th>
-                <th>Build</th>
+                {advancedMode && <th>Build</th>}
               </tr>
             </thead>
             <tbody>
@@ -242,10 +250,11 @@ function Calculator(props) {
                       : nameCell}
                     <td className="num">{formatNumber(mat.needed)}</td>
                     <td className="num">{formatNumber(mat.volume * mat.needed)}</td>
-                    <td className="num">{formatIsk(unitPrice(mat))} / {formatIsk(unitPrice(mat) * mat.needed)}</td>
-                    <td>{ACTIVITY[mat.activityId] ?? "none"}</td>
+                    <td className="num">{formatIsk(unitPrice(mat))}</td>
+                    <td className="num">{formatIsk(unitPrice(mat) * mat.needed)}</td>
+                    <td>{activityLabel(mat.activityId)}</td>
                     <td className="num">{getExcess(list, mat)}</td>
-                    <td>
+                    {advancedMode && <td>
                       <Hint text={rowHint(mat)}>
                         <Form.Check
                           type="switch"
@@ -256,7 +265,7 @@ function Calculator(props) {
                           onChange={() => toggleBuild(mat)}
                         />
                       </Hint>
-                    </td>
+                    </td>}
                   </tr>
                 );
               })}
@@ -264,9 +273,10 @@ function Calculator(props) {
                 <td></td>
                 <td colSpan={2}>Materials</td>
                 <td className="num">{formatNumber(totalVolume)} m³</td>
-                <td className="num calc-total-value">ISK {formatIsk(totalCost)}</td>
+                <td></td>
+                <td className="num calc-total-value">{formatIsk(totalCost)}</td>
                 <td colSpan={2}></td>
-                <td>
+                {advancedMode && <td>
                   {/* fuel can't be built yet, so its table has no "build all" switch or job costs */}
                   {!isFuel && (
                     <Hint text={tierHint(tier)}>
@@ -279,16 +289,16 @@ function Calculator(props) {
                       />
                     </Hint>
                   )}
-                </td>
+                </td>}
               </tr>
               {!isFuel && (
                 <tr className="calc-total-row">
                   <td></td>
-                  <td colSpan={3}>Job costs (installation + taxes)</td>
+                  <td colSpan={4}>Job costs (installation + taxes)</td>
                   <OverlayTrigger placement="right" overlay={jobCostsPopover(tier)}>
-                    <td className="num calc-total-value">ISK {formatIsk(calculateJobCosts(list, tier))}</td>
+                    <td className="num calc-total-value">{formatIsk(calculateJobCosts(list, tier))}</td>
                   </OverlayTrigger>
-                  <td colSpan={3}></td>
+                  <td colSpan={advancedMode ? 3 : 2}></td>
                 </tr>
               )}
             </tbody>
@@ -367,6 +377,20 @@ function Calculator(props) {
           </div>
         </div>
       </div>
+
+      {!advancedMode && list.some((m) => m.isCreatable && m.tier !== FUEL) && (
+        <p className="calc-build-prompt">
+          Some of these can be built instead of bought.{" "}
+          <button type="button" className="link-button" onClick={() => setAdvancedMode(true)}>
+            Turn on advanced mode
+          </button>{" "}
+          to choose which.
+        </p>
+      )}
+
+      {recalcError && (
+        <Alert variant="danger" dismissible onClose={() => setRecalcError(null)}>{recalcError}</Alert>
+      )}
 
       {tiers.map((t) => (
         <Fragment key={t}>{materialTable(list.filter((m) => m.tier === t && m.selectedForCraft), t + 1, false)}</Fragment>

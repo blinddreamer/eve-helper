@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -22,8 +22,20 @@ const RANGES = [
 
 const formatISK = (value) => formatCompact(value, 2);
 
+// On phones a second (volume) axis left the plot ~80px wide; drop it and slim the price axis.
+const NARROW = "(max-width: 575.98px)";
+const subscribe = (cb) => {
+  const m = window.matchMedia(NARROW);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const useNarrow = () => useSyncExternalStore(subscribe, () => window.matchMedia(NARROW).matches, () => false);
+
+const TICK = { fontSize: 11, fill: "var(--eh-muted)" };
+
 function MarketHistory({ history }) {
   const [range, setRange] = useState(30);
+  const narrow = useNarrow();
 
   if (!history || history.length === 0) return null;
 
@@ -36,16 +48,9 @@ function MarketHistory({ history }) {
   }));
 
   return (
-    <div
-      style={{
-        background: "rgba(var(--bs-body-color-rgb), 0.03)",
-        borderRadius: 8,
-        padding: 16,
-        marginTop: 16,
-      }}
-    >
+    <div className="market-history">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <span style={{ fontSize: "0.9rem" }}>Price History</span>
+        <span style={{ fontSize: "0.9rem" }}>Price history</span>
         <div className="btn-group btn-group-sm">
           {RANGES.map((r) => (
             <button
@@ -59,11 +64,11 @@ function MarketHistory({ history }) {
         </div>
       </div>
       <ResponsiveContainer width="100%" height={260}>
-        <ComposedChart data={data} margin={{ top: 4, right: 10, left: 10, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--market-grid-line)" />
+        <ComposedChart data={data} margin={narrow ? { top: 4, right: 4, left: 0, bottom: 0 } : { top: 4, right: 10, left: 10, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--eh-line-soft)" />
           <XAxis
             dataKey="date"
-            tick={{ fontSize: 10, fill: "var(--market-text-dim)" }}
+            tick={TICK}
             tickFormatter={(d) => d.slice(5)}
             interval="preserveStartEnd"
           />
@@ -71,18 +76,19 @@ function MarketHistory({ history }) {
             yAxisId="price"
             // fit the price range; a 0-based axis flattened every move into a straight line
             domain={["auto", "auto"]}
-            tick={{ fontSize: 10, fill: "var(--market-text-dim)" }}
+            tick={TICK}
             tickFormatter={formatISK}
-            width={65}
+            width={narrow ? 40 : 65}
           />
           <YAxis
             yAxisId="volume"
             orientation="right"
             // keep volume bars in the bottom third so they don't sit under the price lines
             domain={[0, (max) => max * 3]}
-            tick={{ fontSize: 10, fill: "var(--market-text-dim)" }}
+            tick={TICK}
             tickFormatter={formatISK}
             width={65}
+            hide={narrow}
           />
           <Tooltip
             formatter={(value, name) => [
@@ -90,19 +96,20 @@ function MarketHistory({ history }) {
               name,
             ]}
             contentStyle={{
-              background: "var(--market-chart-bg)",
-              border: "1px solid var(--market-border)",
+              background: "var(--eh-surface)",
+              border: "1px solid var(--eh-line)",
               borderRadius: 4,
               fontSize: 11,
             }}
-            labelStyle={{ color: "var(--market-text)" }}
+            labelStyle={{ color: "var(--eh-text)" }}
           />
           <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
           <Bar
             yAxisId="volume"
             dataKey="volume"
-            fill="var(--market-bar-fill)"
-            opacity={0.7}
+            // fillOpacity, not opacity: the legend swatch takes the full colour and stays visible
+            fill="var(--eh-muted)"
+            fillOpacity={0.3}
             name="Volume"
             isAnimationActive={false}
           />
@@ -110,7 +117,7 @@ function MarketHistory({ history }) {
             yAxisId="price"
             type="monotone"
             dataKey="highest"
-            stroke="var(--market-sell)"
+            stroke="var(--eh-sell)"
             dot={false}
             isAnimationActive={false}
             name="High"
@@ -121,7 +128,7 @@ function MarketHistory({ history }) {
             yAxisId="price"
             type="monotone"
             dataKey="lowest"
-            stroke="var(--market-buy)"
+            stroke="var(--eh-buy)"
             dot={false}
             isAnimationActive={false}
             name="Low"
@@ -132,7 +139,7 @@ function MarketHistory({ history }) {
             yAxisId="price"
             type="monotone"
             dataKey="average"
-            stroke="var(--market-accent-alt)"
+            stroke="var(--eh-signal)"
             dot={false}
             isAnimationActive={false}
             name="Avg"

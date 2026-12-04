@@ -143,7 +143,7 @@ a,
 }
 
 /* the page itself, floating over the background pattern/video */
-#HukuBartopolos {
+#page-frame {
   background-color: var(--eh-bg);
   border: 1px solid var(--eh-line-soft);
   border-radius: 12px;
@@ -168,6 +168,15 @@ a,
   background:
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 20px),
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 20px);
+}
+
+/* Light theme: wash the space video out to the page colour, so the white panel isn't pasted onto a
+   night scene. A tint rather than backdrop-filter blur, which would repaint with every video frame. */
+html[data-bs-theme="light"] #dots {
+  background:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.035) 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.035) 0 1px, transparent 1px 20px),
+    rgba(243, 245, 247, 0.82);
 }
 
 .fade-in {
@@ -314,6 +323,16 @@ a.site-nav-brand:visited {
 .form-check-input:focus {
   border-color: var(--eh-signal);
   box-shadow: 0 0 0 3px var(--eh-signal-bg);
+}
+
+/* Bootstrap's off switch is a 25%-black knob: invisible on the dark theme. Use the muted text colour. */
+.form-switch .form-check-input:not(:checked) {
+  border-color: var(--eh-muted);
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23556270'/%3e%3c/svg%3e");
+}
+
+html[data-bs-theme="dark"] .form-switch .form-check-input:not(:checked) {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%238f9ba7'/%3e%3c/svg%3e");
 }
 
 .dropdown-menu {
@@ -1183,8 +1202,30 @@ a.popular-item img {
 /* ── Industry calculator ───────────────────────────────────────────── */
 
 .calc-advanced-toggle {
-  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px; /* the label toggles it too, so the whole row is the tap target */
+  margin-bottom: 6px;
+  padding-left: 0;
   font-weight: 500;
+}
+
+.calc-advanced-toggle .form-check-input {
+  width: 2.5em;
+  height: 1.35em;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.calc-advanced-toggle .form-check-label {
+  flex: 1;
+  cursor: pointer;
+}
+
+.calc-build-prompt {
+  font-size: 0.875rem;
+  color: var(--eh-muted);
 }
 
 .calc-form {
@@ -1424,6 +1465,12 @@ a.popular-item img {
   overflow: hidden;
 }
 
+.appr-stat-card-unit {
+  font-size: 0.6em;
+  font-weight: 500;
+  color: var(--eh-muted);
+}
+
 .appr-tab-content .appr-stat-cards {
   border-radius: 10px;
 }
@@ -1446,7 +1493,9 @@ a.popular-item img {
 
 .appr-stat-card-value {
   font-family: var(--font-display), sans-serif;
-  font-size: 1.75rem;
+  /* full ISK values (e.g. 1,234,567,890) have to fit a quarter-width card, and half-width on phones */
+  font-size: clamp(1.05rem, 2.2vw, 1.5rem);
+  overflow-wrap: anywhere;
   font-weight: 600;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -1543,19 +1592,6 @@ a.popular-item img {
 /* ── Market browser ────────────────────────────────────────────────── */
 
 #market-browser {
-  --market-border: var(--eh-line);
-  --market-border-subtle: var(--eh-line-soft);
-  --market-text: var(--eh-text);
-  --market-text-dim: var(--eh-muted);
-  --market-accent: var(--eh-signal);
-  --market-accent-alt: var(--eh-signal);
-  --market-buy: var(--eh-buy);
-  --market-sell: var(--eh-sell);
-  --market-spread: var(--eh-spread);
-  --market-grid-line: var(--eh-line-soft);
-  --market-chart-bg: var(--eh-surface);
-  --market-bar-fill: var(--eh-line);
-
   display: flex;
   align-items: flex-start;
   margin: 20px 20px 0;
@@ -1713,11 +1749,9 @@ a.popular-item img {
 
 #market-item-header {
   display: flex;
-  align-items: flex-start; /* icon stays beside the name when the description is long */
+  align-items: flex-start;
   gap: 14px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--eh-line-soft);
-  margin-bottom: 4px;
+  padding-bottom: 10px;
 }
 
 .market-item-icon {
@@ -1745,11 +1779,48 @@ h1.market-item-name {
 }
 
 .market-item-description {
+  /* lines up with the item name, past the 56px icon and 14px gap */
+  margin: 0 0 4px 70px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--eh-line-soft);
+}
+
+.market-item-description p {
   max-width: 80ch;
   color: var(--eh-muted);
   white-space: pre-line;
   line-height: 1.55;
-  margin: 10px 0 0;
+  margin: 0;
+}
+
+.market-item-description p.is-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* a button that reads as a text link */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--eh-signal);
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.market-history {
+  background: rgba(var(--bs-body-color-rgb), 0.03);
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 16px;
+}
+
+/* phones only: the category tree sits behind this toggle */
+.market-tree-toggle {
+  display: none;
 }
 
 .market-region-summary thead th {
@@ -1837,10 +1908,43 @@ h1.market-item-name {
 
   #market-left-panel {
     width: 100%;
-    max-height: 45vh;
-    overflow-y: auto;
     border-right: none;
     border-bottom: 1px solid var(--eh-line-soft);
+  }
+
+  /* the tree is collapsed behind a toggle instead of scrolling inside the page */
+  .market-tree-toggle {
+    display: block;
+    width: calc(100% - 20px);
+    margin: 0 10px 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--eh-line);
+    border-radius: 6px;
+    background: none;
+    color: var(--eh-text);
+    font-size: 0.875rem;
+    text-align: left;
+  }
+
+  #market-tree.is-collapsed {
+    display: none;
+  }
+
+  /* prices first on phones; the lore follows them */
+  .market-item-description {
+    order: 1;
+    margin: 16px 0 0;
+    padding: 12px 0 0;
+    border-bottom: 0;
+    border-top: 1px solid var(--eh-line-soft);
+  }
+
+  .market-region-detail {
+    padding: 10px;
+  }
+
+  .market-history {
+    padding: 10px 6px;
   }
 
   #market-right-panel {
@@ -1860,6 +1964,13 @@ h1.market-item-name {
 
   .market-order-tables {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 575.98px) {
+  /* best prices and spread fit without a sideways scroll */
+  .market-region-summary .col-vol {
+    display: none;
   }
 }
 
@@ -1981,8 +2092,20 @@ button.pi-chip {
   color: #fff;
 }
 
+/* a ring, not bold text: bolding would re-wrap the label under the pointer */
+.pi-chip.is-hovered {
+  box-shadow: inset 0 0 0 1px var(--eh-signal);
+}
+
 .pi-chip.is-dim {
   opacity: 0.4;
+}
+
+/* touch screens can't hover, so don't promise it */
+@media (hover: none) {
+  .pi-hover-only {
+    display: none;
+  }
 }
 
 .pi-planets-title {
@@ -2018,7 +2141,7 @@ button.pi-chip {
     padding: 0.5rem;
   }
 
-  #HukuBartopolos {
+  #page-frame {
     border-radius: 10px;
   }
 

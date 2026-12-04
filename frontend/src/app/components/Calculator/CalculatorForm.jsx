@@ -2,8 +2,23 @@ import { Form, Button, Spinner } from "react-bootstrap";
 import "react-bootstrap-typeahead/css/Typeahead.css";
 import "react-bootstrap-typeahead/css/Typeahead.bs5.css";
 import { Typeahead } from "react-bootstrap-typeahead";
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import ShortForm from "./ShortForm";
+
+// notFor: the activity a structure can't run (1 = manufacturing, 11 = reactions)
+const STRUCTURES = [
+  { value: "1", name: "Raitaru", notFor: 11 },
+  { value: "2", name: "Azbel",   notFor: 11 },
+  { value: "3", name: "Sotiyo",  notFor: 11 },
+  { value: "4", name: "Athanor", notFor: 1 },
+  { value: "5", name: "Tatara",  notFor: 1 },
+];
+
+function structuresFor(bpDetails, blueprint) {
+  if (!blueprint) return STRUCTURES;
+  const activities = bpDetails.filter((bp) => bp.blueprint === blueprint).map((bp) => bp.activity);
+  return STRUCTURES.filter((s) => activities.some((a) => a !== s.notFor));
+}
 
 function CalculatorForm(props) {
   const [system, setSystem] = useState("");
@@ -16,13 +31,19 @@ function CalculatorForm(props) {
     value: fields[name],
     onChange: (e) => setFields((f) => ({ ...f, [name]: e.target.value })),
   });
-  const blueprintRef = useRef(null);
-  const systemRef = useRef(null);
+  const structures = structuresFor(props.bpDetails, blueprint);
+
+  function selectBlueprint(selected) {
+    const next = selected[0];
+    setBlueprint(next);
+    // a structure picked for the previous blueprint may not run this one (e.g. Tatara for a ship)
+    const allowed = structuresFor(props.bpDetails, next);
+    setFields((f) => (allowed.some((s) => s.value === f.building) ? f : { ...f, building: "0" }));
+  }
 
   function sendData() {
     if (!blueprint) return;
-    props.setFormData({ ...fields, blueprintName: blueprint, system });
-    props.setIsClicked(true);
+    props.onSubmit({ ...fields, blueprintName: blueprint, system });
   }
 
   return (
@@ -33,11 +54,11 @@ function CalculatorForm(props) {
         <Form.Group className="calc-form-group" controlId="blueprintName">
           <Form.Label>Blueprint</Form.Label>
           <Typeahead
-            ref={blueprintRef}
             minLength={2}
             clearButton
-            onChange={(selected) => setBlueprint(selected[0])}
-            id="basic-behaviors-example"
+            onChange={selectBlueprint}
+            id="blueprint-typeahead"
+            inputProps={{ id: "blueprintName" }}
             options={props.optionsBp}
             placeholder="Search blueprint…"
           />
@@ -61,11 +82,7 @@ function CalculatorForm(props) {
             <Form.Label>Structure</Form.Label>
             <Form.Select {...field("building")}>
               <option value="0">— select —</option>
-              {(!blueprint || props.bpDetails.some((bp) => bp.blueprint === blueprint && bp.activity !== 11)) && <option value="1">Raitaru</option>}
-              {(!blueprint || props.bpDetails.some((bp) => bp.blueprint === blueprint && bp.activity !== 11)) && <option value="2">Azbel</option>}
-              {(!blueprint || props.bpDetails.some((bp) => bp.blueprint === blueprint && bp.activity !== 11)) && <option value="3">Sotiyo</option>}
-              {(!blueprint || props.bpDetails.some((bp) => bp.blueprint === blueprint && bp.activity !== 1))  && <option value="4">Athanor</option>}
-              {(!blueprint || props.bpDetails.some((bp) => bp.blueprint === blueprint && bp.activity !== 1))  && <option value="5">Tatara</option>}
+              {structures.map((s) => <option key={s.value} value={s.value}>{s.name}</option>)}
             </Form.Select>
           </Form.Group>
           <Form.Group className="calc-form-group" controlId="buildingRig">
@@ -82,11 +99,11 @@ function CalculatorForm(props) {
         <Form.Group className="calc-form-group" controlId="systemName">
           <Form.Label>System</Form.Label>
           <Typeahead
-            ref={systemRef}
             clearButton
             minLength={2}
             onChange={(selected) => setSystem(selected[0])}
             id="system-typeahead"
+            inputProps={{ id: "systemName" }}
             options={props.optionsSys}
             placeholder="Search system…"
           />

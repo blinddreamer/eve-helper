@@ -14,7 +14,6 @@ export default function Picalculator() {
   const [basicFactory, setBasicFactory] = useState(1);
   const [advancedFactory, setAdvancedFactory] = useState(1);
   const [specialFactory, setSpecialFactory] = useState(1);
-  const [selectedPi, setSelectedPi] = useState(null);
 
   // Update chain highlighting when selectedItem changes
   useEffect(() => {
@@ -121,12 +120,16 @@ export default function Picalculator() {
   const chipClass = (pi, extra = "") => {
     const inChain = hoveredDependencies.has(pi.id) || hoveredDependents.has(pi.id);
     const selected = selectedItem === pi.name;
+    const hovered = hoveredResource === pi.id;
+    // a chain is showing (selected or hovered): fade everything outside it so it stands out
+    const tracing = selectedItem || hoveredResource;
     return [
       "pi-chip",
       extra,
       selected && "is-selected",
-      (inChain || hoveredResource === pi.id) && !selected && "in-chain",
-      selectedItem && !selected && !inChain && "is-dim",
+      (inChain || hovered) && !selected && "in-chain",
+      hovered && !selected && "is-hovered",
+      tracing && !selected && !inChain && !hovered && "is-dim",
     ].filter(Boolean).join(" ");
   };
 
@@ -136,7 +139,6 @@ export default function Picalculator() {
         <aside className="tool-panel">
           <PiForm
             piList={piList}
-            setPiList={setPiList}
             setAdvancedFactory={setAdvancedFactory}
             setVolume={setVolume}
             setBasicFactory={setBasicFactory}
@@ -164,7 +166,8 @@ export default function Picalculator() {
       <section className="pi-diagram" aria-labelledby="pi-diagram-title">
         <h2 id="pi-diagram-title">Planet diagram</h2>
         <p className="pi-diagram-hint">
-          Hover a product to trace its chain. Click a P1 to P4 product to plan it.
+          Pick a P1 to P4 product to plan it and highlight its chain.
+          <span className="pi-hover-only"> Hover any product to trace its chain.</span>
         </p>
 
         <div className="pi-columns">

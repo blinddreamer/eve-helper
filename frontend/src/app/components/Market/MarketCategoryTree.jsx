@@ -6,8 +6,8 @@ import { typeIconUrl } from "../../utils/eve";
 
 function GroupIcon({ expanded }) {
   return expanded
-    ? <FaFolderOpen size={13} style={{ marginRight: 6, color: "var(--market-accent-alt)", flexShrink: 0 }} />
-    : <FaFolder     size={13} style={{ marginRight: 6, color: "var(--market-text-dim)", flexShrink: 0 }} />;
+    ? <FaFolderOpen size={13} style={{ marginRight: 6, color: "var(--eh-signal)", flexShrink: 0 }} />
+    : <FaFolder     size={13} style={{ marginRight: 6, color: "var(--eh-muted)", flexShrink: 0 }} />;
 }
 
 function TypeIcon({ typeId, name }) {
