@@ -7,6 +7,8 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.CompletableFuture;
+
 /**
  * Service that warms up caches on application startup.
  * Pre-loads static SDE data (blueprints, regions, stations, systems) into cache
@@ -21,9 +23,13 @@ public class CacheWarmingService {
 
     /**
      * Warms up static data caches after application is fully started.
-     * Runs asynchronously to not block application startup.
+     * Runs asynchronously: startup listeners run one after another, so a 48 s warmup here held back the LP stores.
      */
     @EventListener(ApplicationReadyEvent.class)
+    public void warmupOnStartup() {
+        CompletableFuture.runAsync(this::warmupCaches);
+    }
+
     public void warmupCaches() {
         log.info("Starting cache warmup for static SDE data...");
 
