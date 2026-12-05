@@ -15,6 +15,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Repository for EVE Universe queries.
@@ -138,5 +140,14 @@ public class UniverseQueryRepository {
                         .regionName(getRegionName((Integer) row.get("regionID")))
                         .build())
                 .toList();
+    }
+
+    /** NPC corporation id to faction id, for every corporation the SDE puts in a faction. */
+    @Transactional(readOnly = true)
+    public Map<Integer, Integer> getNpcCorporationFactions() {
+        List<Object[]> rows = entityManager.createNativeQuery(
+                "SELECT corporationID, factionID FROM npcCorporations WHERE factionID IS NOT NULL").getResultList();
+        return rows.stream().collect(Collectors.toMap(
+                row -> ((Number) row[0]).intValue(), row -> ((Number) row[1]).intValue()));
     }
 }

@@ -4,6 +4,7 @@ import axios from "axios";
 import MarketSearch from "./MarketSearch";
 import MarketCategoryTree from "./MarketCategoryTree";
 import MarketOrders from "./MarketOrders";
+import LpStoreLinks from "./LpStoreLinks";
 import Animated from "../Animated";
 import { publicApi } from "../../utils/axios";
 import { formatNumber, stripEveMarkup } from "../../utils/format";
@@ -24,8 +25,8 @@ function ItemDescription({ text }) {
   );
 }
 
-// initialItem/initialTypeInfo come from /market/[typeId], so the item is in the server HTML.
-function MarketHome({ initialItem = null, initialTypeInfo = null }) {
+// initialItem/initialTypeInfo/initialLpStores come from /market/[typeId], so the item is in the server HTML.
+function MarketHome({ initialItem = null, initialTypeInfo = null, initialLpStores }) {
   const [selectedItem,    setSelectedItem]    = useState(initialItem);
   const [typeInfo,        setTypeInfo]        = useState(initialTypeInfo);
   const [regionData,      setRegionData]      = useState({});   // regionId → { buy, sell, loading, error }
@@ -175,6 +176,8 @@ function MarketHome({ initialItem = null, initialTypeInfo = null }) {
                   {typeInfo.packaged_volume != null && <span>Packaged <b>{formatNumber(typeInfo.packaged_volume)} m³</b></span>}
                   {typeInfo.mass            != null && <span>Mass <b>{formatNumber(typeInfo.mass)} kg</b></span>}
                 </div>
+                <LpStoreLinks typeId={typeInfo.type_id} name={typeInfo.name}
+                              initialStores={typeInfo.type_id === initialItem?.typeId ? initialLpStores : undefined} />
               </div>
             </div>
           )}

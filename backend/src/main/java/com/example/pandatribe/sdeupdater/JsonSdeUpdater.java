@@ -6,6 +6,7 @@ import com.example.pandatribe.sdeupdater.converters.BlueprintsConverter;
 import com.example.pandatribe.sdeupdater.converters.MapRegionsConverter;
 import com.example.pandatribe.sdeupdater.converters.MapSolarSystemsConverter;
 import com.example.pandatribe.sdeupdater.converters.MarketGroupsConverter;
+import com.example.pandatribe.sdeupdater.converters.NpcCorporationsConverter;
 import com.example.pandatribe.sdeupdater.converters.NpcStationsConverter;
 import com.example.pandatribe.sdeupdater.converters.PlanetSchematicsConverter;
 import com.example.pandatribe.sdeupdater.converters.SdeJsonToSqlConverter;
@@ -84,6 +85,8 @@ public class JsonSdeUpdater {
     @Autowired
     private NpcStationsConverter npcStationsConverter;
     @Autowired
+    private NpcCorporationsConverter npcCorporationsConverter;
+    @Autowired
     private PlanetSchematicsConverter planetSchematicsConverter;
 
     // JSONL file name -> converter
@@ -101,6 +104,7 @@ public class JsonSdeUpdater {
         converterMap.put("mapRegions.jsonl", mapRegionsConverter);
         converterMap.put("mapSolarSystems.jsonl", mapSolarSystemsConverter);
         converterMap.put("npcStations.jsonl", npcStationsConverter);
+        converterMap.put("npcCorporations.jsonl", npcCorporationsConverter);
         converterMap.put("planetSchematics.jsonl", planetSchematicsConverter);
     }
 

@@ -1,6 +1,8 @@
 package com.example.pandatribe.feign.contracts;
 
 import com.example.pandatribe.models.industry.SystemCostIndexes;
+import com.example.pandatribe.models.loyalty.EsiFaction;
+import com.example.pandatribe.models.loyalty.LpOffer;
 import com.example.pandatribe.models.market.MarketPriceData;
 import com.example.pandatribe.models.market.EsiMarketHistory;
 import com.example.pandatribe.models.universe.UniverseNameEntry;
@@ -33,4 +35,13 @@ public interface EveApiList {
 
     @RequestLine("GET /latest/markets/{regionId}/history/?datasource=tranquility&type_id={typeId}")
     List<EsiMarketHistory> getMarketHistory(@Param("regionId") Integer regionId, @Param("typeId") Integer typeId);
+
+    @RequestLine("GET /latest/corporations/npccorps/?datasource=tranquility")
+    List<Integer> getNpcCorporationIds();
+
+    @RequestLine("GET /latest/loyalty/stores/{corporationId}/offers/?datasource=tranquility")
+    List<LpOffer> getLoyaltyOffers(@Param("corporationId") Integer corporationId);
+
+    @RequestLine("GET /latest/universe/factions/?datasource=tranquility")
+    List<EsiFaction> getFactions();
 }

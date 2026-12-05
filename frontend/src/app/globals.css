@@ -698,6 +698,8 @@ p.empty-state-title {
   color: #93a1ae;
 }
 
+.home-hero-lead a,
+.home-hero-lead a:visited,
 .home-hero-quick a,
 .home-hero-quick a:visited {
   color: #dbe3ea;
@@ -716,6 +718,7 @@ p.empty-state-title {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .home-hero-lead a:hover,
   .home-hero-quick a:hover,
   .home-hero-credit:hover {
     color: #fff !important;
@@ -2165,4 +2168,423 @@ button.pi-chip {
   .prose h1 {
     font-size: 1.45rem;
   }
+}
+
+/* ── LP store ──────────────────────────────────────────────────────── */
+
+.lp-store {
+  --lp-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.lp-controls {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(160px, 1.4fr) minmax(170px, 1.2fr) 120px;
+  gap: 12px 16px;
+  align-items: end;
+  margin-bottom: 8px;
+  font-size: 0.8125rem;
+}
+
+.lp-control-check {
+  grid-column: 1 / -1;
+  color: var(--eh-muted);
+}
+
+@media (max-width: 767.98px) {
+  .lp-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .lp-control-corp {
+    grid-column: 1 / -1;
+  }
+}
+
+.lp-count {
+  color: var(--eh-muted);
+  font-size: 0.8125rem;
+  margin: 12px 0 6px;
+}
+
+.lp-table {
+  font-size: 0.8125rem;
+  --bs-table-bg: transparent;
+  --lp-radius: 10px;
+  /* collapsed borders ignore border-radius, which the open row's breakdown needs */
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.lp-table > thead th {
+  white-space: nowrap;
+}
+
+/* sortable header that still reads as a header */
+.lp-sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.lp-sort.is-active {
+  color: var(--eh-strong);
+}
+
+.lp-row {
+  cursor: pointer;
+}
+
+.lp-row > td {
+  transition: background-color 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lp-row:hover > td {
+    background: var(--eh-raised);
+  }
+}
+
+/* the open row and its breakdown read as one block: square on the divider above, rounded below */
+.lp-row.is-open > td {
+  background: var(--eh-signal-bg);
+  border-bottom-color: transparent;
+}
+
+.lp-row-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 260px;
+}
+
+.lp-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--eh-muted);
+  transition: transform 180ms var(--lp-ease), color 120ms ease;
+}
+
+.lp-toggle[aria-expanded="true"] {
+  transform: rotate(90deg);
+  color: var(--eh-signal);
+}
+
+.lp-toggle:active {
+  transform: scale(0.92);
+}
+
+.lp-toggle[aria-expanded="true"]:active {
+  transform: rotate(90deg) scale(0.92);
+}
+
+.lp-item,
+a.lp-item:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--eh-text);
+}
+
+.lp-item img {
+  border-radius: 4px;
+  flex: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.lp-item:hover {
+    color: var(--eh-signal);
+  }
+}
+
+.lp-qty {
+  color: var(--eh-muted);
+  white-space: nowrap;
+}
+
+.lp-warn-icon {
+  flex: none;
+  color: var(--eh-sell);
+}
+
+.lp-muted {
+  color: var(--eh-muted);
+}
+
+.lp-pos {
+  color: var(--eh-pos);
+}
+
+.lp-neg {
+  color: var(--eh-neg);
+}
+
+/* the number people sort by */
+.lp-isk-lp {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--eh-strong);
+}
+
+/* collapsed materials: overlapping icons, then count and cost */
+.lp-mats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.lp-mats-icons {
+  display: inline-flex;
+}
+
+.lp-mats-icons img {
+  border-radius: 50%;
+  border: 2px solid var(--eh-surface);
+  background: var(--eh-raised);
+}
+
+.lp-mats-icons img + img {
+  margin-left: -7px;
+}
+
+/* ── expanded row ── */
+
+.lp-detail-row > td {
+  padding: 0 !important;
+  background: var(--eh-signal-bg);
+  border-bottom-color: transparent;
+  border-radius: 0 0 var(--lp-radius) var(--lp-radius);
+}
+
+/* on a phone the table scrolls sideways; the open breakdown stays the table's visible width and in view */
+.lp-store .table-scroll {
+  container-type: inline-size;
+}
+
+.lp-detail {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 16px;
+  padding: 4px 16px 16px 44px; /* lines up with the item name, past the caret */
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 180ms var(--lp-ease), transform 180ms var(--lp-ease);
+}
+
+@starting-style {
+  .lp-detail {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.lp-detail > section {
+  background: var(--eh-surface);
+  border: 1px solid var(--eh-line-soft);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.lp-detail h3 {
+  font-size: 0.9375rem;
+  margin: 0 0 8px;
+  color: var(--eh-strong);
+}
+
+.lp-detail-mats table {
+  width: 100%;
+}
+
+.lp-detail-mats th,
+.lp-detail-mats td {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--eh-line-soft);
+}
+
+.lp-detail-mats td + td,
+.lp-detail-mats th + td {
+  padding-left: 16px;
+}
+
+.lp-detail-mats thead th {
+  color: var(--eh-muted);
+  font-weight: 500;
+}
+
+.lp-detail-mats tbody th {
+  font-weight: 400;
+}
+
+.lp-detail-plain {
+  color: var(--eh-muted);
+}
+
+.lp-detail-mats tfoot th,
+.lp-detail-mats tfoot td {
+  border-bottom: 0;
+  padding-top: 8px;
+  font-weight: 600;
+  color: var(--eh-strong);
+}
+
+/* a receipt: each line takes something off, the last two lines are the answer */
+.lp-ledger {
+  margin: 0;
+}
+
+.lp-ledger > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.lp-ledger dt {
+  font-weight: 400;
+  color: var(--eh-muted);
+}
+
+.lp-ledger dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lp-ledger-total {
+  border-top: 1px solid var(--eh-line);
+  margin-top: 4px;
+  padding-top: 8px !important;
+}
+
+.lp-ledger-total dt,
+.lp-ledger-result dt {
+  color: var(--eh-text);
+}
+
+.lp-ledger-result dd {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 600;
+  font-size: 1.15rem;
+  color: var(--eh-strong);
+}
+
+.lp-warning {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(var(--bs-body-color-rgb), 0.04);
+  color: var(--eh-sell);
+}
+
+.lp-warning svg {
+  flex: none;
+  transform: translateY(2px);
+}
+
+.lp-detail-foot {
+  margin: 10px 0 0;
+  color: var(--eh-muted);
+}
+
+/* the table's own width, not the screen's (it's a container, see .lp-store .table-scroll) */
+@container (max-width: 760px) {
+  .lp-detail {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 16px;
+  }
+
+  .lp-detail-mats td + td,
+  .lp-detail-mats th + td {
+    padding-left: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-toggle,
+  .lp-detail {
+    transition: none;
+  }
+}
+
+.lp-none {
+  color: var(--eh-muted);
+  padding: 12px 0;
+}
+
+/* "In LP stores" tags under a market item's stats */
+.lp-store-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--eh-muted);
+  font-size: 0.8125rem;
+}
+
+.lp-store-links a.popular-item {
+  gap: 6px;
+  padding: 2px 10px;
+  font-size: 0.8125rem;
+}
+
+.lp-tag-cost {
+  color: var(--eh-muted);
+}
+
+/* the site's base anchor inherits colour; links inside running text need to look like links */
+.lp-detail p a,
+.lp-detail p a:visited {
+  color: var(--eh-signal);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* label, chips and "+N more" flow as one wrapping line */
+.lp-store-links .popular-items {
+  display: contents;
+}
+
+.lp-stores {
+  white-space: nowrap;
+}
+
+/* store directory on /lpstore and related stores on a store's page */
+.lp-chips a.popular-item {
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 0.8125rem;
+}
+
+.lp-directory section + section {
+  margin-top: 18px;
+}
+
+.lp-directory h3 {
+  font-size: 0.95rem;
+  margin: 0 0 8px;
+  color: var(--eh-muted);
+}
+
+/* Analysis Kredits next to an offer's LP: a second currency ISK / LP can't price */
+.lp-ak {
+  color: var(--eh-sell);
+  white-space: nowrap;
 }

@@ -5,7 +5,7 @@ import MarketCopy from "../../components/Market/MarketCopy";
 import JsonLd from "../../components/JsonLd";
 import { pageMeta, BASE_URL } from "../../utils/seo";
 import { formatIsk } from "../../utils/format";
-import { jitaPrices, marketGroup } from "../../utils/market-server";
+import { jitaPrices, marketGroup, lpStoresSelling } from "../../utils/market-server";
 import Link from "next/link";
 import { typeIconUrl } from "../../utils/eve";
 
@@ -40,7 +40,7 @@ export default async function MarketItemPage({ params }) {
   const type = await getType(typeId);
   if (!type) notFound();
 
-  const group = await marketGroup(type.market_group_id);
+  const [group, lpStores] = await Promise.all([marketGroup(type.market_group_id), lpStoresSelling(typeId)]);
   const related = (group?.types || []).filter((t) => t.typeId !== type.type_id).slice(0, 24);
 
   // Market groups have no page of their own, so the trail stays two levels (every crumb needs a URL)
@@ -56,7 +56,8 @@ export default async function MarketItemPage({ params }) {
   return (
     <>
       <JsonLd data={breadcrumbs} />
-      <MarketHome initialItem={{ typeId: type.type_id, name: type.name }} initialTypeInfo={type} />
+      {/* lpStores null (backend down): the chips load on the client instead */}
+      <MarketHome initialItem={{ typeId: type.type_id, name: type.name }} initialTypeInfo={type} initialLpStores={lpStores ?? undefined} />
       {related.length > 0 && (
         <nav className="container tool-copy" aria-labelledby="related-items">
           <h2 id="related-items" className="tool-copy-subhead">More in {group.name}</h2>

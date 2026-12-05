@@ -6,13 +6,11 @@ import com.example.pandatribe.models.requests.AppraisalRequest;
 import com.example.pandatribe.models.results.CompressResult;
 import com.example.pandatribe.models.results.ReprocessResult;
 import com.example.pandatribe.services.contracts.AppraisalService;
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
+import com.example.pandatribe.utils.PerClientRateLimit;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,11 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @RestController
 @AllArgsConstructor
@@ -35,32 +30,19 @@ public class  EveAppraisalController {
     private final JsonLogger jsonLogger;
     private final AppraisalService appraisalService;
     // Each appraisal can trigger up to 1000 ESI fetches; a flood would burn ESI's error limit for the whole server.
-    // ponytail: in-memory, one-minute windows per client IP; move to the proxy/Cloudflare if this runs on several nodes.
     static final int APPRAISALS_PER_MINUTE = 10;
-    private final Cache<String, AtomicInteger> appraisalsPerClient = Caffeine.newBuilder()  //NOSONAR
-            .expireAfterWrite(1, TimeUnit.MINUTES)
-            .maximumSize(50_000)
-            .build();
+    private final PerClientRateLimit rateLimit = new PerClientRateLimit(APPRAISALS_PER_MINUTE,
+            "Too many appraisals from your connection. Wait a minute and try again.");
 
     @PostMapping()
     public ResponseEntity<String> getAppraisalPrices(@RequestBody AppraisalRequest request, HttpServletRequest http){
-        int recent = appraisalsPerClient.asMap().computeIfAbsent(clientIp(http), ip -> new AtomicInteger()).incrementAndGet();
-        if (recent > APPRAISALS_PER_MINUTE) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "Too many appraisals from your connection. Wait a minute and try again.");
-        }
+        rateLimit.check(http);
         String requestId = UUID.randomUUID().toString();
         LOGGER.info("REQUEST for appraisal with id {} received: ",requestId);
         jsonLogger.println(request);
         String appraisalResult = appraisalService.generateAppraisalResult(request);
         LOGGER.info("RESPONSE for appraisal with id {} ready - {}: ",requestId, appraisalResult);
         return ResponseEntity.ok(appraisalResult);
-    }
-
-    /** The API sits behind Cloudflare, so the socket address is a Cloudflare edge; it passes the visitor's IP in this header. */
-    private static String clientIp(HttpServletRequest http) {
-        String cloudflare = http.getHeader("CF-Connecting-IP");
-        return cloudflare != null && !cloudflare.isBlank() ? cloudflare : http.getRemoteAddr();
     }
 
     @GetMapping("/{id}")

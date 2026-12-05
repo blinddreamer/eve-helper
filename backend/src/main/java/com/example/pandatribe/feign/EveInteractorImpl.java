@@ -4,6 +4,9 @@ import com.example.pandatribe.feign.contracts.EveApiList;
 import com.example.pandatribe.feign.contracts.EveInteractor;
 import com.example.pandatribe.feign.contracts.ExternalApi;
 import com.example.pandatribe.models.industry.SystemCostIndexes;
+import com.example.pandatribe.models.loyalty.EsiFaction;
+import com.example.pandatribe.models.loyalty.LpOffer;
+import com.example.pandatribe.models.universe.UniverseNameEntry;
 import com.example.pandatribe.models.market.EsiMarketHistory;
 import com.example.pandatribe.models.market.ItemPrice;
 import com.example.pandatribe.models.market.MarketPriceData;
@@ -157,6 +160,26 @@ public class EveInteractorImpl implements EveInteractor {
     @Override
     public List<EsiMarketHistory> getMarketHistory(Integer regionId, Integer typeId) {
         return feign.getRestClient(EveApiList.class, API_ADDRESS).getMarketHistory(regionId, typeId);
+    }
+
+    @Override
+    public List<Integer> getNpcCorporationIds() {
+        return feign.getRestClient(EveApiList.class, API_ADDRESS).getNpcCorporationIds();
+    }
+
+    @Override
+    public List<LpOffer> getLoyaltyOffers(Integer corporationId) {
+        return feign.getRestClient(EveApiList.class, API_ADDRESS).getLoyaltyOffers(corporationId);
+    }
+
+    @Override
+    public List<EsiFaction> getFactions() {
+        return feign.getRestClient(EveApiList.class, API_ADDRESS).getFactions();
+    }
+
+    @Override
+    public List<UniverseNameEntry> resolveNames(List<Integer> ids) {
+        return feign.getRestClient(EveApiList.class, API_ADDRESS).resolveUniverseNames(ids);
     }
 
     @Override

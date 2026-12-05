@@ -37,3 +37,11 @@ export const marketGroup = cache(async (groupId) => {
   const group = groups?.find((g) => g.marketGroupId === groupId);
   return group ? { id: groupId, name: group.marketGroupName, types: types || [] } : null;
 });
+
+// LP stores. All three come from the backend's memory, so they're read fresh.
+/** Every corporation with an LP store, by name; [] for the minute after a backend restart, null if it's unreachable. */
+export const lpCorporations = cache(() => getJson(`${API}loyalty/corporations`));
+/** A store's offers by name, without prices. */
+export const lpCatalog = cache((corporationId) => getJson(`${API}loyalty/corporations/${corporationId}/catalog`));
+/** The stores that sell an item, cheapest in LP first. */
+export const lpStoresSelling = cache((typeId) => getJson(`${API}loyalty/types/${typeId}/stores`));

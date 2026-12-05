@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/calculator", label: "Industry" },
   { href: "/appraisal", label: "Appraisal" },
   { href: "/picalculator", label: "PI Calculator" },
+  { href: "/lpstore", label: "LP Store" },
 ];
 
 function NavbarMenu() {

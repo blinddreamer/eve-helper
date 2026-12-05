@@ -25,6 +25,12 @@ const TOOLS = [
     icon: typeIconUrl(44992, "PLEX", 64),
   },
   {
+    href: "/lpstore",
+    title: "LP store",
+    text: "Every NPC loyalty store ranked by ISK per LP, after the store's ISK and the tags or items it asks for.",
+    icon: typeIconUrl(15632, "Republic Fleet Commander Insignia I", 64),
+  },
+  {
     href: "/picalculator",
     title: "PI calculator",
     text: "Planetary Interaction production chains, from raw materials up to advanced commodities.",
@@ -91,7 +97,8 @@ function Homepage({ minerals }) {
         <div className="home-hero-content">
           <h1>Industry and market tools for EVE Online</h1>
           <p className="home-hero-lead">
-            Work out what a build really costs, what your loot is worth, and where to sell it.
+            Work out what a build really costs, what your loot is worth, where to sell it, and what your{" "}
+            <Link href="/lpstore">loyalty points</Link> are worth in ISK.
           </p>
           <div className="home-hero-search">
             <HomeSearch />

@@ -12,7 +12,7 @@ const MINERALS = [
 ];
 
 const description =
-  "Free EVE Online tools: blueprint and reaction profit calculator, loot appraisal, live market prices across trade hubs and a PI calculator.";
+  "Free EVE Online tools: blueprint and reaction profit calculator, loot appraisal, live market prices across trade hubs, an LP store ISK per LP calculator and a PI calculator.";
 
 export const metadata = pageMeta({
   path: "/",

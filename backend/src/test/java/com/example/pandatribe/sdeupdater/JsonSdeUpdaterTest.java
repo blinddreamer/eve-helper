@@ -4,6 +4,7 @@ import com.example.pandatribe.sdeupdater.converters.BlueprintsConverter;
 import com.example.pandatribe.sdeupdater.converters.MapRegionsConverter;
 import com.example.pandatribe.sdeupdater.converters.MapSolarSystemsConverter;
 import com.example.pandatribe.sdeupdater.converters.MarketGroupsConverter;
+import com.example.pandatribe.sdeupdater.converters.NpcCorporationsConverter;
 import com.example.pandatribe.sdeupdater.converters.NpcStationsConverter;
 import com.example.pandatribe.sdeupdater.converters.PlanetSchematicsConverter;
 import com.example.pandatribe.sdeupdater.converters.TypeMaterialsConverter;
@@ -96,6 +97,8 @@ class JsonSdeUpdaterTest {
         assertThat(jdbc.queryForMap("SELECT stationName, regionID FROM staStations WHERE stationID = 60003760"))
                 .containsEntry("stationName", "Jita IV - Moon 4 - Caldari Navy Assembly Plant")
                 .containsEntry("regionID", 10000002);
+        assertThat(jdbc.queryForObject("SELECT factionID FROM npcCorporations WHERE corporationID = 1000180", Integer.class)).isEqualTo(500001);
+        assertThat(jdbc.queryForObject("SELECT factionID FROM npcCorporations WHERE corporationID = 1000001", Integer.class)).isNull();
         assertThat(leftoverTables()).isZero();
     }
 
@@ -137,6 +140,7 @@ class JsonSdeUpdaterTest {
         ReflectionTestUtils.setField(updater, "mapRegionsConverter", new MapRegionsConverter());
         ReflectionTestUtils.setField(updater, "mapSolarSystemsConverter", new MapSolarSystemsConverter());
         ReflectionTestUtils.setField(updater, "npcStationsConverter", new NpcStationsConverter());
+        ReflectionTestUtils.setField(updater, "npcCorporationsConverter", new NpcCorporationsConverter());
         ReflectionTestUtils.setField(updater, "planetSchematicsConverter", new PlanetSchematicsConverter());
         updater.init();
         return updater;
@@ -152,6 +156,7 @@ class JsonSdeUpdaterTest {
         files.put("mapRegions.jsonl", "{\"_key\":10000002,\"name\":{\"en\":\"The Forge\"},\"nebulaID\":1,\"position\":{\"x\":1,\"y\":2,\"z\":3}}\n");
         files.put("mapSolarSystems.jsonl", "{\"_key\":30000142,\"constellationID\":20000020,\"name\":{\"en\":\"Jita\"},\"regionID\":10000002,\"securityStatus\":0.9459,\"securityClass\":\"B\"}\n");
         files.put("npcStations.jsonl", "{\"_key\":60003760,\"solarSystemID\":30000142,\"typeID\":52678}\n");
+        files.put("npcCorporations.jsonl", "{\"_key\":1000180,\"factionID\":500001,\"name\":{\"en\":\"State Protectorate\"}}\n{\"_key\":1000001,\"name\":{\"en\":\"Doomheim\"}}\n");
         files.put("planetSchematics.jsonl", "{\"_key\":65,\"cycleTime\":3600,\"name\":{\"en\":\"Superconductors\"},\"types\":[{\"_key\":2389,\"isInput\":true,\"quantity\":40}]}\n");
         return files;
     }
