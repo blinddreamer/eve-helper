@@ -92,6 +92,7 @@ function Homepage({ minerals }) {
             width={1024}
             height={1024}
             fetchPriority="high"
+            data-fallback="hide"
           />
         </div>
         <div className="home-hero-content">

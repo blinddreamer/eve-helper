@@ -63,6 +63,21 @@ export default function RootLayout({ children }) {
             `,
           }}
         />
+        {/* Any image that fails (image server down, type without art) gets a placeholder; error does not
+            bubble, so this listens in the capture phase. Set early so it also catches failures before hydration. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              document.addEventListener("error", function (e) {
+                var img = e.target;
+                if (img.tagName !== "IMG" || img.dataset.failed) return;
+                img.dataset.failed = "1";
+                if (img.dataset.fallback === "hide") img.style.visibility = "hidden";
+                else img.src = "/assets/missing.svg";
+              }, true);
+            `,
+          }}
+        />
 
         {/* Statcounter analytics loads from CookieBanner, only after consent */}
       </head>

@@ -18,7 +18,6 @@ function TypeIcon({ typeId, name }) {
       width={16}
       height={16}
       style={{ marginRight: 6, borderRadius: 2, flexShrink: 0, opacity: 0.85 }}
-      onError={(e) => { e.target.style.display = "none"; }}
     />
   );
 }

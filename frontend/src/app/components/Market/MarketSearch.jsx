@@ -129,7 +129,6 @@ function MarketSearch({ onItemSelect, loadOnFocus = false, large = false }) {
                 width={18}
                 height={18}
                 style={{ borderRadius: 2, marginRight: 6, flexShrink: 0 }}
-                onError={(e) => { e.target.style.display = "none"; }}
               />
               {item.name}
             </li>
