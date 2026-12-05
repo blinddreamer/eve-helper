@@ -35,6 +35,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -96,7 +97,7 @@ public class LoyaltyService {
     private final EveTypesRepository eveTypesRepository;
     private final UniverseQueryRepository universeQueryRepository;
 
-    private volatile Snapshot snapshot = new Snapshot(List.of(), Map.of(), Map.of(), Map.of());
+    private final AtomicReference<Snapshot> snapshot = new AtomicReference<>(new Snapshot(List.of(), Map.of(), Map.of(), Map.of()));
     // ponytail: 8 parallel ESI fetches when a store is priced cold; lower it if ESI starts throttling
     private final ExecutorService pricingPool = daemonPool(8, "lp-pricing");
     // Order books are cached 15 min in the DB already; this saves re-reading a few hundred of them per page view.
@@ -125,7 +126,7 @@ public class LoyaltyService {
     @Scheduled(cron = "0 30 11 * * *", zone = "UTC")
     public void refreshStores() {
         try {
-            Snapshot previous = snapshot;
+            Snapshot previous = snapshot.get();
             // 283 corporations: 8 at a time on pricingPool (idle while the stores load), about 4 s instead of 75
             Map<Integer, CompletableFuture<List<LpOffer>>> fetches = new LinkedHashMap<>();
             for (Integer corporationId : eveInteractor.getNpcCorporationIds()) {
@@ -139,18 +140,18 @@ public class LoyaltyService {
                 }
             });
             if (offers.isEmpty()) {
-                log.warn("No LP store offers loaded from ESI; keeping the previous {} stores", snapshot.offers().size());
+                log.warn("No LP store offers loaded from ESI; keeping the previous {} stores", snapshot.get().offers().size());
                 return;
             }
             Map<Integer, String> names = eveInteractor.resolveNames(new ArrayList<>(offers.keySet())).stream()
                     .collect(Collectors.toMap(UniverseNameEntry::getId, UniverseNameEntry::getName, (a, b) -> a));
             Map<Integer, String> itemNames = typeNames(typeIdsOf(offers.values().stream().flatMap(List::stream).toList()));
-            snapshot = buildSnapshot(offers, names, loadFactions(offers.keySet()), itemNames);
+            snapshot.set(buildSnapshot(offers, names, loadFactions(offers.keySet()), itemNames));
             priced.synchronous().invalidateAll();
             log.info("LP stores loaded: {} corporations, {} offers", offers.size(),
                     offers.values().stream().mapToInt(List::size).sum());
         } catch (Exception e) {
-            log.error("LP store refresh failed; keeping the previous {} stores", snapshot.offers().size(), e);
+            log.error("LP store refresh failed; keeping the previous {} stores", snapshot.get().offers().size(), e);
         }
     }
 
@@ -214,16 +215,16 @@ public class LoyaltyService {
     }
 
     public List<Corporation> getCorporations() {
-        return snapshot.corporations();
+        return snapshot.get().corporations();
     }
 
     /** Which stores sell this item, cheapest in LP first. */
     public List<StoreRef> getStoresSelling(Integer typeId) {
-        return snapshot.storesByType().getOrDefault(typeId, List.of());
+        return snapshot.get().storesByType().getOrDefault(typeId, List.of());
     }
 
     public List<PricedOffer> getOffers(Integer corporationId) {
-        Snapshot s = snapshot;
+        Snapshot s = snapshot.get();
         List<LpOffer> offers = s.offers().get(corporationId);
         if (offers == null) {
             return List.of();
@@ -233,7 +234,7 @@ public class LoyaltyService {
 
     /** A store's offers with names but no prices: instant, for pages that render the store before prices arrive. */
     public List<PricedOffer> getCatalog(Integer corporationId) {
-        Snapshot s = snapshot;
+        Snapshot s = snapshot.get();
         List<LpOffer> offers = s.offers().get(corporationId);
         return offers == null ? List.of() : describe(offers, s.itemNames(), id -> Quote.NONE);
     }
@@ -244,7 +245,7 @@ public class LoyaltyService {
         if (q.length() < SEARCH_MIN_LENGTH) {
             return new SearchResult(0, List.of());
         }
-        Snapshot s = snapshot;
+        Snapshot s = snapshot.get();
         Map<Integer, Corporation> corporations = s.corporations().stream()
                 .collect(Collectors.toMap(Corporation::corporationId, c -> c));
         // Stores of one faction share most offers, and a shared offer id is the same offer everywhere:
