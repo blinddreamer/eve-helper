@@ -17,8 +17,9 @@ export function hubName(market) {
   return REGIONS.find((r) => `${r.id}_${r.station}` === market)?.name || "Unknown market";
 }
 
-/** Blueprints use a different image endpoint than items. */
+/** Blueprints use a different image endpoint than items. SKINs have no image on the server at all. */
 export function typeIconUrl(typeId, name, size = 32) {
+  if (name?.endsWith(" SKIN")) return "/assets/skin.svg";
   const kind = name?.endsWith(" Blueprint Copy") ? "bpc" : name?.endsWith(" Blueprint") ? "bp" : "icon";
   return `${IMAGES}/types/${typeId}/${kind}?size=${size}`;
 }
